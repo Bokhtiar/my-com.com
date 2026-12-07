@@ -4,6 +4,7 @@ namespace App\Services\Customer;
 
 use App\Models\Customer;
 use App\Models\Order;
+use App\Tenancy\CurrentStore;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\RateLimiter;
@@ -18,7 +19,7 @@ class AccountService
 {
     private const MAX_ATTEMPTS = 5;
 
-    public function __construct(private CartService $cart) {}
+    public function __construct(private CartService $cart, private CurrentStore $store) {}
 
     public function register(array $data): Customer
     {
@@ -33,7 +34,7 @@ class AccountService
 
     public function login(string $phone, string $password, bool $remember, string $ip): void
     {
-        $key = 'customer|'.$phone.'|'.$ip;
+        $key = 'customer|'.$this->store->id().'|'.$phone.'|'.$ip;
 
         if (RateLimiter::tooManyAttempts($key, self::MAX_ATTEMPTS)) {
             throw ValidationException::withMessages([

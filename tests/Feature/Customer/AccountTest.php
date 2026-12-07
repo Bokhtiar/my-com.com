@@ -4,6 +4,7 @@ namespace Tests\Feature\Customer;
 
 use App\Contracts\SmsSender;
 use App\Enums\OrderStatus;
+use App\Http\Middleware\ThrottlePerStore;
 use App\Models\Cart;
 use App\Models\Category;
 use App\Models\Customer;
@@ -12,7 +13,6 @@ use App\Models\Product;
 use App\Models\User;
 use App\Tenancy\CurrentStore;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Routing\Middleware\ThrottleRequests;
 use Tests\TestCase;
 
 class AccountTest extends TestCase
@@ -86,7 +86,7 @@ class AccountTest extends TestCase
     public function test_register_validation_and_one_account_per_number_per_shop(): void
     {
         $this->customer();
-        $this->withoutMiddleware(ThrottleRequests::class);
+        $this->withoutMiddleware(ThrottlePerStore::class);
 
         $this->post(route('account.register.store'), [
             'name' => 'X', 'phone' => '01712345678', 'email' => 'bad', 'password' => 'short', 'password_confirmation' => 'nope',

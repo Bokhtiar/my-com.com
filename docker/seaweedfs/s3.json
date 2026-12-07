@@ -1,0 +1,13 @@
+{
+  "identities": [
+    {
+      "name": "lavirax-app",
+      "credentials": [{ "accessKey": "lavirax", "secretKey": "lavirax-secret" }],
+      "actions": ["Admin", "Read", "List", "Write", "Tagging"]
+    },
+    {
+      "name": "anonymous",
+      "actions": ["Read:lavirax"]
+    }
+  ]
+}

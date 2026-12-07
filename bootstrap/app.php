@@ -3,6 +3,7 @@
 use App\Exceptions\ServiceException;
 use App\Http\Middleware\EnsureStoreMember;
 use App\Http\Middleware\ResolveStore;
+use App\Http\Middleware\ThrottlePerStore;
 use Illuminate\Contracts\Auth\Middleware\AuthenticatesRequests;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -42,6 +43,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'store' => ResolveStore::class,
             'store.member' => EnsureStoreMember::class,
+            'throttle' => ThrottlePerStore::class,
         ]);
 
         // The store must be known before login checks and route-model binding,

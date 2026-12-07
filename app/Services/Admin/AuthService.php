@@ -16,7 +16,7 @@ class AuthService
 
     public function login(string $email, string $password, bool $remember, string $ip): void
     {
-        $key = Str::lower($email).'|'.$ip;
+        $key = 'admin|'.$this->store->id().'|'.Str::lower($email).'|'.$ip;
 
         if (RateLimiter::tooManyAttempts($key, self::MAX_ATTEMPTS)) {
             throw ValidationException::withMessages([

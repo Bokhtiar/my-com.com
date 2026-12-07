@@ -12,8 +12,17 @@ PC-te shudhu Docker lagbe — PHP, Composer, MySQL install korte hobe na.
 docker compose up -d --build
 docker compose exec app php artisan migrate --seed
 docker compose exec app php artisan storage:link
+docker compose exec app php artisan lavirax:storage-setup   # S3 bucket (FILESYSTEM_DISK=s3 hole)
 docker compose exec app npm run build
 ```
+
+| Container | Kaj |
+| --- | --- |
+| `app` | Website (`php artisan serve`) |
+| `mysql` | Database |
+| `queue` | Background kaj: owner-er email ar bell notification (`queue:work`) |
+| `scheduler` | `lavirax:billing` protidin 09:00, `lavirax:check-domains` protita 10 minute (`schedule:work`) |
+| `s3` | Local S3 (SeaweedFS), http://localhost:9010. AWS S3-er moto kaj kore |
 
 | Ki | Kothay |
 | --- | --- |
@@ -23,7 +32,7 @@ docker compose exec app npm run build
 | Super admin (Lavirax staff) | http://localhost:8001/platform (`lavirax@superadmin.com` / `password`) |
 | MySQL (PC theke, jemon TablePlus) | `localhost:3308`, db `my_ecom`, user `my_ecom`, password `secret` |
 
-Port `.env`-e `APP_PORT` ar `FORWARD_DB_PORT` diye bodlano jay (8000/3306 ei PC-te onno project use korche).
+Port `.env`-e `APP_PORT`, `FORWARD_DB_PORT` ar `FORWARD_S3_PORT` diye bodlano jay (8000/3306 ei PC-te onno project use korche).
 
 `*.localhost` Chrome/Firefox nijei PC-te niye ashe, tai subdomain-er jonno `/etc/hosts`-e kichu lagbe na.
 
@@ -207,6 +216,29 @@ Admin → **Settings** (shudhu owner):
 
 Protita change `stock_logs`-e thake (admin → Stock → History). `orders.stock_deducted_at` diye ekta order-er stock kokhono dui bar kome ba ferot ashe na. Status: Pending → Confirmed → Shipped → Delivered (Delivered hole COD "Paid"); Delivered-er por ar change hoy na.
 
+## Image kothay thake (S3)
+
+Prottek dokaner file nijer folder-e: `stores/{store id}/products/…`, `…/logo/…`, `…/demo/…`, `…/sample/…`. Kon disk-e thakbe `.env`-er `FILESYSTEM_DISK` thik kore:
+
+| `FILESYSTEM_DISK` | Kothay | Link |
+| --- | --- | --- |
+| `public` | `storage/app/public` (ei server) | `/storage/…` |
+| `s3` | S3 bucket | `AWS_URL/…` |
+
+**Local:** `s3` container (SeaweedFS). MinIO-r Docker image 2025 theke ar pawa jay na, tai SeaweedFS. Key `docker/seaweedfs/s3.json`-e, `.env`-er `AWS_*`-er sathe mile. Bucket-er file je keu porte pare, kintu likhte pare shudhu app.
+
+**AWS-e jete (live):**
+1. AWS-e bucket banan. Bucket policy-te `s3:GetObject` public din, ba CloudFront lagan.
+2. IAM user-er key `.env`-e: `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_DEFAULT_REGION` (jemon `ap-southeast-1`), `AWS_BUCKET`.
+3. `AWS_ENDPOINT` muchun. `AWS_USE_PATH_STYLE_ENDPOINT=false`. `AWS_URL=https://<bucket>.s3.<region>.amazonaws.com` (ba CloudFront address).
+4. `php artisan config:clear`, tarpor `php artisan lavirax:storage-setup` (bucket thik ache kina dekhe). Server-e ager file thakle `php artisan lavirax:copy-media public s3`.
+
+Disk bodlanor age `php artisan lavirax:copy-media {from} {to}` diye `stores/` copy korun (je file ache sheta skip hoy, abar chalano jay).
+
+## Rate limit
+
+`throttle:10,1` dokan, route ar visitor (IP ba login) onujayi alada gone (`ThrottlePerStore`). Bangladesh-e onek customer mobile operator-er ek-i IP share kore. Tai ek dokane besi try korle onno dokan ba onno form atkay na. Login-er bhul password-er limit-o dokan onujayi.
+
 ## Code structure
 
 Controller patla: FormRequest validate → Service call → redirect + toast. Sob business logic `app/Services`-e; model-e shudhu relation, cast, scope.
@@ -239,9 +271,8 @@ docker compose exec app ./vendor/bin/pint     # code style
 
 ## Pore ja add kora jay
 
-- SaaS-er baki step: S3 ar local infra.
 - Customer password reset (SMS OTP), SMS gateway.
 - Live-e nijer domain-er HTTPS: Caddy-r "on-demand TLS" (domain connected kina `/` route diye jiggesh kore) ba Cloudflare for SaaS.
 - Plan-er online payment (bKash API): ekhon owner nijei TrxID dey ar super admin hate check kore.
 - bKash / SSLCommerz: `PlaceOrderRequest::PAYMENT_METHODS`-e method add kore `CheckoutService::placeOrder()`-e payment step.
-- Live server-e `php artisan serve`-er bodole nginx/PHP-FPM, `APP_ENV=production`, `APP_DEBUG=false`.
+- Live server-e `php artisan serve`-er bodole nginx/PHP-FPM, `APP_ENV=production`, `APP_DEBUG=false`, queue worker ar scheduler supervisor/systemd diye.

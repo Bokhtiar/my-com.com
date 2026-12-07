@@ -22,6 +22,51 @@ services:
              php artisan serve --host=0.0.0.0 --port=8000"
     restart: unless-stopped
 
+  # Background jobs: owner emails/bell notifications (StoreNotification is queued)
+  queue:
+    image: my-ecom-app
+    container_name: my-ecom-queue
+    working_dir: /var/www/html
+    volumes:
+      - ./:/var/www/html
+    depends_on:
+      mysql:
+        condition: service_healthy
+    # Waits for the app container to install vendor/ on the first start
+    command: >
+      sh -c "until [ -f vendor/autoload.php ]; do sleep 3; done;
+             php artisan queue:work --tries=3 --backoff=30 --max-time=3600"
+    restart: unless-stopped
+
+  # Runs the schedule in routes/console.php: lavirax:billing (daily), lavirax:check-domains (every 10 min)
+  scheduler:
+    image: my-ecom-app
+    container_name: my-ecom-scheduler
+    working_dir: /var/www/html
+    volumes:
+      - ./:/var/www/html
+    depends_on:
+      mysql:
+        condition: service_healthy
+    command: >
+      sh -c "until [ -f vendor/autoload.php ]; do sleep 3; done;
+             php artisan schedule:work"
+    restart: unless-stopped
+
+  # Local S3 (SeaweedFS; stands in for AWS S3) at http://localhost:9010.
+  # Keys and "anyone can read the lavirax bucket" are in docker/seaweedfs/s3.json.
+  # Make the bucket once: php artisan lavirax:storage-setup
+  s3:
+    image: chrislusf/seaweedfs:latest
+    container_name: my-ecom-s3
+    command: server -dir=/data -ip.bind=0.0.0.0 -s3 -s3.port=8333 -s3.config=/etc/seaweedfs/s3.json
+    ports:
+      - "${FORWARD_S3_PORT:-9010}:8333"
+    volumes:
+      - s3-data:/data
+      - ./docker/seaweedfs/s3.json:/etc/seaweedfs/s3.json:ro
+    restart: unless-stopped
+
   mysql:
     image: mysql:8.0
     container_name: my-ecom-mysql
@@ -43,3 +88,4 @@ services:
 
 volumes:
   mysql-data:
+  s3-data:

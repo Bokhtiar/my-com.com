@@ -35,6 +35,6 @@ class SampleDataService
             Category::where('is_sample', true)->update(['is_sample' => false]);
         });
 
-        Storage::disk('public')->deleteDirectory("stores/{$this->store->id()}/sample");
+        Storage::deleteDirectory("stores/{$this->store->id()}/sample");
     }
 }

@@ -242,8 +242,11 @@ class DemoSeeder extends Seeder
         }
     }
 
+    /** Demo pictures go in the store's own folder: stores/{id}/demo/… */
     private function svg(string $path, int $w, int $h, array $colors, string $label, string $kind): string
     {
+        $path = 'stores/'.app(CurrentStore::class)->id().'/'.$path;
+
         return app(PlaceholderImageService::class)->make($path, $w, $h, $colors, $label, $kind);
     }
 }

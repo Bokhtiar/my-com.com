@@ -4,6 +4,7 @@ namespace Tests\Feature\Platform;
 
 use App\Enums\StoreRole;
 use App\Enums\StoreStatus;
+use App\Http\Middleware\ThrottlePerStore;
 use App\Models\Banner;
 use App\Models\Category;
 use App\Models\Product;
@@ -11,7 +12,6 @@ use App\Models\Store;
 use App\Models\User;
 use App\Tenancy\CurrentStore;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Routing\Middleware\ThrottleRequests;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Testing\TestResponse;
@@ -97,7 +97,7 @@ class SignupAndStoresTest extends TestCase
     {
         $this->createStore('taken', ['name' => 'Taken Shop']);
         User::create(['name' => 'X', 'email' => 'used@example.com', 'password' => 'x']);
-        $this->withoutMiddleware(ThrottleRequests::class); // many tries in a row on purpose
+        $this->withoutMiddleware(ThrottlePerStore::class); // many tries in a row on purpose
 
         $this->post(route('platform.signup.store'), $this->signupData([
             'store_name' => 'Taken Shop', 'subdomain' => 'taken', 'email' => 'used@example.com', 'password_confirmation' => 'nope',

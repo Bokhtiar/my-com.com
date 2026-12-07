@@ -43,8 +43,13 @@
             </div>
         </x-card>
 
-        <div class="mt-8 text-center">
+        <div class="mt-8 flex flex-wrap justify-center gap-3">
             <x-button href="{{ route('products.index') }}" size="lg">Continue shopping</x-button>
+            @auth('customer')
+                <x-button href="{{ route('account.index') }}" size="lg" variant="outline">My orders</x-button>
+            @else
+                <x-button href="{{ route('account.register') }}" size="lg" variant="outline">Create an account to track orders</x-button>
+            @endauth
         </div>
     </div>
 @endsection

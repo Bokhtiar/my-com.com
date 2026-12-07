@@ -35,7 +35,14 @@
                     class="form-control rounded-full pl-11">
             </form>
 
-            <a href="{{ route('cart.index') }}" class="relative ml-auto rounded-full p-2.5 text-ink transition hover:bg-primary-50 md:ml-0" aria-label="Cart">
+            <a href="{{ auth('customer')->check() ? route('account.index') : route('account.login') }}"
+                class="ml-auto flex items-center gap-2 rounded-full p-2.5 text-ink transition hover:bg-primary-50 md:ml-0"
+                aria-label="{{ auth('customer')->check() ? 'My account' : 'Log in' }}">
+                <x-icon name="user" class="size-6" />
+                <span class="hidden text-sm font-medium lg:inline">{{ auth('customer')->check() ? Str::before(auth('customer')->user()->name, ' ') : 'Log in' }}</span>
+            </a>
+
+            <a href="{{ route('cart.index') }}" class="relative rounded-full p-2.5 text-ink transition hover:bg-primary-50" aria-label="Cart">
                 <x-icon name="cart" class="size-6" />
                 @if ($cartCount > 0)
                     <span class="absolute -top-0.5 -right-0.5 flex size-5 items-center justify-center rounded-full bg-accent-500 text-[11px] font-bold text-white">
@@ -54,6 +61,11 @@
                 <nav class="flex flex-col text-sm font-medium">
                     <a href="{{ route('home') }}" class="rounded-lg px-2 py-2 hover:bg-primary-50">Home</a>
                     <a href="{{ route('products.index') }}" class="rounded-lg px-2 py-2 hover:bg-primary-50">All products</a>
+                    @auth('customer')
+                        <a href="{{ route('account.index') }}" class="rounded-lg px-2 py-2 hover:bg-primary-50">My orders</a>
+                    @else
+                        <a href="{{ route('account.login') }}" class="rounded-lg px-2 py-2 hover:bg-primary-50">Log in / Create account</a>
+                    @endauth
                 </nav>
             </div>
         </div>

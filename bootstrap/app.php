@@ -52,12 +52,14 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->redirectGuestsTo(fn (Request $request) => match (true) {
             $request->routeIs('super.*') => route('super.login'),
             $request->routeIs('platform.*') => route('platform.login'),
+            $request->routeIs('account.*') => route('account.login'),
             default => route('admin.login'),
         });
         // Already logged in and opening a login/signup page → "My stores" or the store dashboard
         $middleware->redirectUsersTo(fn (Request $request) => match (true) {
             $request->routeIs('super.*') => route('super.dashboard'),
             $request->routeIs('platform.*') => route('platform.stores.index'),
+            $request->routeIs('account.*') => route('account.index'),
             default => route('admin.dashboard'),
         });
     })

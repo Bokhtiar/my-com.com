@@ -18,6 +18,9 @@
         <h1 class="mt-6 text-2xl md:text-4xl">Delivery details</h1>
         <p class="mt-1 text-sm text-muted">
             {{ $buyNow ? 'Buying this item only — your cart is unchanged.' : 'No account needed. We will call you to confirm the order.' }}
+            @guest('customer')
+                <a href="{{ route('account.login') }}" class="font-medium text-primary-700 hover:underline">Have an account? Log in</a>
+            @endguest
         </p>
 
         <form method="POST" action="{{ route('checkout.details') }}" class="mt-8 grid gap-8 lg:grid-cols-[1fr_24rem]">

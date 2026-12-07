@@ -4,6 +4,7 @@ namespace App\Services\Customer;
 
 use App\Exceptions\ServiceException;
 use App\Models\Cart;
+use App\Models\Customer;
 use App\Models\Product;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cookie;
@@ -33,10 +34,8 @@ class CartService
     /** 5 years; renewed on every visit (Chrome itself caps cookies at 400 days from the last visit) */
     private const COOKIE_MINUTES = 60 * 24 * 365 * 5;
 
-    /** Cart row, looked up once per service instance (a new instance is made for each request) */
-    private ?Cart $record = null;
-
-    private bool $looked = false;
+    /** The cart row is looked up once per request and kept on the request (services may be reused) */
+    private const MEMO = 'cart_record';
 
     public function add(int $productId, int $quantity, ?string $size = null, ?string $color = null): void
     {
@@ -97,9 +96,7 @@ class CartService
         }
 
         $this->cartRecord()?->delete();
-        $this->record = null;
-        session()->forget(self::COOKIE);
-        Cookie::queue(Cookie::forget(self::COOKIE));
+        $this->forgetBrowserCart();
     }
 
     /** Total number of items in the cart (for the header badge) */
@@ -237,27 +234,83 @@ class CartService
     }
 
     /**
-     * The visitor's cart row: found by the token in the session, else in the cookie.
-     * Each time it is found the cookie is renewed, so an active customer never loses the cart.
+     * The visitor's cart row. A logged-in customer has one cart on every device (customer_id);
+     * a guest's cart is found by the token in the session, else in the cookie. Each time it is
+     * found the cookie is renewed, so an active customer never loses the cart.
      */
     private function cartRecord(bool $create = false): ?Cart
     {
-        if (! $this->looked) {
-            $this->looked = true;
-            $token = session(self::COOKIE) ?: request()->cookie(self::COOKIE);
-            $this->record = is_string($token) ? Cart::firstWhere('token', $token) : null;
+        $customerId = auth('customer')->id();
+        $memo = request()->attributes;
+        $key = self::MEMO.'|'.$customerId;
 
-            if ($this->record) {
-                $this->remember($this->record);
+        if (! $memo->has($key)) {
+            $record = $customerId ? Cart::firstWhere('customer_id', $customerId) : $this->guestCart();
+            $memo->set($key, $record);
+
+            if ($record) {
+                $this->remember($record);
             }
         }
 
-        if (! $this->record && $create) {
-            $this->record = Cart::create(['token' => Str::random(48), 'items' => []]);
-            $this->remember($this->record);
+        if (! $memo->get($key) && $create) {
+            $memo->set($key, Cart::create(['token' => Str::random(48), 'items' => [], 'customer_id' => $customerId]));
+            $this->remember($memo->get($key));
         }
 
-        return $this->record;
+        return $memo->get($key);
+    }
+
+    /** Cart of this browser, never one that belongs to a customer account (shared computer after logout) */
+    private function guestCart(): ?Cart
+    {
+        $token = session(self::COOKIE) ?: request()->cookie(self::COOKIE);
+
+        return is_string($token) ? Cart::whereNull('customer_id')->firstWhere('token', $token) : null;
+    }
+
+    /**
+     * Right after login/signup: what the guest put in the cart joins the customer's own cart
+     * (same item: quantities add up, at most MAX_QUANTITY).
+     */
+    public function attachTo(Customer $customer): void
+    {
+        $guest = $this->guestCart();
+        $mine = Cart::firstWhere('customer_id', $customer->id);
+
+        if ($guest && $mine) {
+            $items = $mine->items;
+            foreach ($guest->items as $key => $line) {
+                $items[$key] = isset($items[$key])
+                    ? [...$items[$key], 'quantity' => min(self::MAX_QUANTITY, $items[$key]['quantity'] + $line['quantity'])]
+                    : $line;
+            }
+            $mine->update(['items' => $items]);
+            $guest->delete();
+        } elseif ($guest) {
+            $guest->update(['customer_id' => $customer->id]);
+            $mine = $guest;
+        }
+
+        $this->forgetMemo();
+        $mine ? $this->remember($mine) : $this->forgetBrowserCart();
+    }
+
+    /** On logout: this browser no longer opens the customer's cart */
+    public function forgetBrowserCart(): void
+    {
+        $this->forgetMemo();
+        session()->forget(self::COOKIE);
+        Cookie::queue(Cookie::forget(self::COOKIE));
+    }
+
+    private function forgetMemo(): void
+    {
+        foreach (array_keys(request()->attributes->all()) as $key) {
+            if (str_starts_with($key, self::MEMO.'|')) {
+                request()->attributes->remove($key);
+            }
+        }
     }
 
     private function remember(Cart $cart): void

@@ -2,12 +2,14 @@
 
 namespace App\Providers;
 
+use App\Contracts\SmsSender;
 use App\Enums\OrderStatus;
 use App\Enums\Permission;
 use App\Models\Order;
 use App\Models\User;
 use App\Services\Admin\NotificationService;
 use App\Services\Customer\CartService;
+use App\Services\Sms\LogSmsSender;
 use App\Services\SuperAdmin\InvoiceService;
 use App\Tenancy\CurrentStore;
 use Illuminate\Support\Facades\Gate;
@@ -18,6 +20,11 @@ class AppServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
+        // Order SMS: only the log driver for now; add a gateway class and a match arm here
+        $this->app->bind(SmsSender::class, fn () => match (config('services.sms.driver')) {
+            default => new LogSmsSender,
+        });
+
         // One per request: set by the ResolveStore middleware
         $this->app->singleton(CurrentStore::class);
     }

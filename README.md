@@ -1,7 +1,7 @@
 # Lavirax — Multi-store E-commerce (Laravel + Tailwind)
 
 Ek system-e onek online dokan (SaaS). Prottek dokaner nijer subdomain, product, order, stock ar admin panel ache.
-Customer login chara order korte pare (Cash on Delivery).
+Customer login chara-o order korte pare (Cash on Delivery), chaile dokaner account khulte pare.
 Prothom dokan "My Ecom" (ager single shop-er data).
 
 ## Chalano (Docker)
@@ -51,11 +51,24 @@ Dokaner nijer info (nam, logo, phone, delivery charge, color) `.env`-e na, admin
 
 `.env` bodlale: `docker compose exec app php artisan config:clear`.
 
+## Customer account
+
+Account chara order kora ager motoi chole. Account (header-e 👤 → `/account`) khulle:
+
+- **Login:** mobile number + password. Prottek dokaner customer alada (`customers.store_id`): ek number duita dokane duita alada account hote pare. Guard `customer`, "Keep me logged in" 1 bochor.
+- **My orders:** sob order ar status (Pending → Confirmed → Shipped → Delivered). Shudhu account theke kora order dekhay; ek-i number-e guest hishebe kora order account-e jog hoy na, karon number je keu likhte pare.
+- **Cart:** login korle guest cart account-er cart-er sathe mile jay. Phone-e login korleo ek-i cart pay (`carts.customer_id`). Logout korle ei browser ar oi cart dekhay na.
+- **Checkout:** nam, number ar sheshe deya address nijei bhora thake; order-e `customer_id` boshe. Admin order page-e "Has account" dekhay.
+- **Password bhule gele:** ekhono nai (SMS OTP gateway add korle hobe).
+
+**Order SMS:** order place hole ar admin status bodlale (confirmed, shipped, delivered, cancelled) customer-er number-e SMS jay (`OrderSmsService`). Ekhon `SMS_DRIVER=log`, tai SMS `storage/logs/laravel.log`-e lekha hoy. Ashol gateway (SSL Wireless, BulkSMSBD…) lagate `App\Contracts\SmsSender` implement kore `AppServiceProvider`-e driver add korun. SMS fail holeo order atkay na.
+
 ## Cart ar login koto din thake
 
 | Ki | Koto din | Kivabe |
 | --- | --- | --- |
-| Customer-er cart | Meyad nai | `carts` table-e save hoy; browser-e `cart_token` cookie (5 bochor, protita visit-e notun kore bare) |
+| Customer-er cart | Meyad nai | `carts` table-e save hoy; browser-e `cart_token` cookie (5 bochor, protita visit-e notun kore bare). Account thakle login korlei je kono device-e |
+| Customer login | 1 bochor ("Keep me logged in") | Guard `customer` |
 | Admin login | 7 din | `SESSION_LIFETIME=10080`; "Remember me" dileo max 7 din (`config/auth.php` → `admin.remember`) |
 | Checkout form-er info, Buy Now item | 7 din | Session-e thake |
 
@@ -226,7 +239,8 @@ docker compose exec app ./vendor/bin/pint     # code style
 
 ## Pore ja add kora jay
 
-- SaaS-er baki step: customer account, S3.
+- SaaS-er baki step: S3 ar local infra.
+- Customer password reset (SMS OTP), SMS gateway.
 - Live-e nijer domain-er HTTPS: Caddy-r "on-demand TLS" (domain connected kina `/` route diye jiggesh kore) ba Cloudflare for SaaS.
 - Plan-er online payment (bKash API): ekhon owner nijei TrxID dey ar super admin hate check kore.
 - bKash / SSLCommerz: `PlaceOrderRequest::PAYMENT_METHODS`-e method add kore `CheckoutService::placeOrder()`-e payment step.

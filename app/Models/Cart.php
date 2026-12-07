@@ -9,7 +9,7 @@ class Cart extends Model
 {
     use BelongsToStore;
 
-    protected $fillable = ['token', 'items'];
+    protected $fillable = ['token', 'items', 'customer_id'];
 
     protected function casts(): array
     {

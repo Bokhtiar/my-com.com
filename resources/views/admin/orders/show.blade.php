@@ -115,7 +115,7 @@
             <x-card>
                 <h2 class="text-base">Customer</h2>
                 <dl class="mt-4 space-y-3 text-sm">
-                    <div><dt class="text-muted">Name</dt><dd class="font-medium">{{ $order->customer_name }}</dd></div>
+                    <div><dt class="text-muted">Name</dt><dd class="font-medium">{{ $order->customer_name }} @if ($order->customer_id)<x-badge variant="primary" class="ml-1">Has account</x-badge>@endif</dd></div>
                     <div>
                         <dt class="text-muted">Mobile</dt>
                         <dd><a href="tel:{{ $order->phone }}" class="inline-flex items-center gap-1.5 font-medium text-primary-700 hover:underline"><x-icon name="phone" class="size-4" />{{ $order->phone }}</a></dd>

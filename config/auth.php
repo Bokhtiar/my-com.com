@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\Customer;
 use App\Models\PlatformAdmin;
 use App\Models\User;
 
@@ -57,6 +58,13 @@ return [
             // "Remember me" keeps the admin logged in for 7 days at most (minutes)
             'remember' => 60 * 24 * 7,
         ],
+
+        // Shop customers (customers table, only the current store's rows); "remember me" for a year
+        'customer' => [
+            'driver' => 'session',
+            'provider' => 'customers',
+            'remember' => 60 * 24 * 365,
+        ],
     ],
 
     /*
@@ -85,6 +93,11 @@ return [
         'platform_admins' => [
             'driver' => 'eloquent',
             'model' => PlatformAdmin::class,
+        ],
+
+        'customers' => [
+            'driver' => 'eloquent',
+            'model' => Customer::class,
         ],
 
         // 'users' => [

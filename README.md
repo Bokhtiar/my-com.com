@@ -71,6 +71,28 @@ Login chara cart chinte shudhu browser-er cookie-i upay. Tai customer cookie cle
 - Dokan `suspended` hole customer "closed" page dekhe; owner admin-e dhukte pare.
 - Slug, order number, cart token dokan-wise unique; dui dokane same slug thakte pare.
 
+## Staff ar role
+
+Admin → **Staff** page (shudhu owner dekhe). Owner email diye manager ba staff invite kore.
+
+- Email-e ekta link jay. Owner nijeo link-ta copy kore WhatsApp-e pathate pare.
+- Link 7 din kaj kore. Abar pathale purono link bondho hoye jay.
+- Notun manush link khule nam ar password dey. Agei onno dokane account thakle shudhu password dey.
+
+| Kaj | Owner | Manager | Staff |
+| --- | :-: | :-: | :-: |
+| Order, stock dekha o update | ✅ | ✅ | ✅ |
+| Product, category, banner | ✅ | ✅ | ❌ |
+| Dashboard (sales) | ✅ | ✅ | ❌ (Orders page-e jay) |
+| Staff invite / role / remove | ✅ | ❌ | ❌ |
+| Setting, billing (porer step) | ✅ | ❌ | ❌ |
+
+- Role-er niyom `App\Enums\StoreRole::permissions()`-e. Route-e `can:catalog`, view-e `@can('catalog')` (`App\Enums\Permission`).
+- Owner-ke bodlano ba bad deya jay na, ar keu nijeke-o bodlate ba bad dite pare na.
+- Bad deya manush porer click-ei logout hoye jay. Tar account thake, shudhu ei dokane dhukte pare na.
+- Uporer dan dike nam-e click korle **My profile**: nam, email ar password bodlano jay. Email ba password bodlate current password lage.
+- Local-e email jay na, `storage/logs/laravel.log`-e lekha hoy (`MAIL_MAILER=log`).
+
 ## Stock-er niyom
 
 | Ki holo | Stock |
@@ -114,6 +136,6 @@ docker compose exec app ./vendor/bin/pint     # code style
 
 ## Pore ja add kora jay
 
-- SaaS-er baki step: staff role permission, store setting page, signup/onboarding, super admin, billing, custom domain connect, S3.
+- SaaS-er baki step: store setting page, signup/onboarding, super admin, billing, custom domain connect, S3.
 - bKash / SSLCommerz: `PlaceOrderRequest::PAYMENT_METHODS`-e method add kore `CheckoutService::placeOrder()`-e payment step.
 - Live server-e `php artisan serve`-er bodole nginx/PHP-FPM, `APP_ENV=production`, `APP_DEBUG=false`.

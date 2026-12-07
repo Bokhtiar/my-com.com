@@ -1,13 +1,15 @@
 @php
-    // Links whose route does not exist yet render as "#" (built in later steps)
+    // "can" = permission needed to see the link (App\Enums\Permission, by role)
     $nav = [
-        ['label' => 'Dashboard', 'icon' => 'chart', 'route' => 'admin.dashboard', 'match' => 'admin.dashboard'],
-        ['label' => 'Orders', 'icon' => 'receipt', 'route' => 'admin.orders.index', 'match' => 'admin.orders.*'],
-        ['label' => 'Products', 'icon' => 'box', 'route' => 'admin.products.index', 'match' => 'admin.products.*'],
-        ['label' => 'Categories', 'icon' => 'grid', 'route' => 'admin.categories.index', 'match' => 'admin.categories.*'],
-        ['label' => 'Stock', 'icon' => 'layers', 'route' => 'admin.stock.index', 'match' => 'admin.stock.*'],
-        ['label' => 'Banners', 'icon' => 'image', 'route' => 'admin.banners.index', 'match' => 'admin.banners.*'],
+        ['label' => 'Dashboard', 'icon' => 'chart', 'route' => 'admin.dashboard', 'match' => 'admin.dashboard', 'can' => 'reports'],
+        ['label' => 'Orders', 'icon' => 'receipt', 'route' => 'admin.orders.index', 'match' => 'admin.orders.*', 'can' => 'orders'],
+        ['label' => 'Products', 'icon' => 'box', 'route' => 'admin.products.index', 'match' => 'admin.products.*', 'can' => 'catalog'],
+        ['label' => 'Categories', 'icon' => 'grid', 'route' => 'admin.categories.index', 'match' => 'admin.categories.*', 'can' => 'catalog'],
+        ['label' => 'Stock', 'icon' => 'layers', 'route' => 'admin.stock.index', 'match' => 'admin.stock.*', 'can' => 'stock'],
+        ['label' => 'Banners', 'icon' => 'image', 'route' => 'admin.banners.index', 'match' => 'admin.banners.*', 'can' => 'catalog'],
+        ['label' => 'Staff', 'icon' => 'users', 'route' => 'admin.staff.index', 'match' => 'admin.staff.*', 'can' => 'staff'],
     ];
+    $role = auth('admin')->user()?->roleIn($currentStore);
 @endphp
 <!DOCTYPE html>
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
@@ -37,8 +39,9 @@
         </div>
         <nav class="flex-1 space-y-1 px-3 py-4">
             @foreach ($nav as $item)
+                @continue(Gate::denies($item['can']))
                 @php $active = request()->routeIs($item['match']); @endphp
-                <a href="{{ Route::has($item['route']) ? route($item['route']) : '#' }}"
+                <a href="{{ route($item['route']) }}"
                     @class([
                         'flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition',
                         'bg-primary-50 text-primary-700' => $active,
@@ -109,7 +112,13 @@
                 </div>
 
                 @auth('admin')
-                    <span class="hidden text-sm font-medium sm:block">{{ auth('admin')->user()->name }}</span>
+                    <a href="{{ route('admin.profile.edit') }}" class="flex items-center gap-2 rounded-full py-1.5 pr-3 pl-1.5 hover:bg-primary-50" title="My profile">
+                        <span class="flex size-8 items-center justify-center rounded-full bg-primary-100 text-sm font-bold text-primary-700">{{ mb_strtoupper(mb_substr(auth('admin')->user()->name, 0, 1)) }}</span>
+                        <span class="hidden text-left leading-tight sm:block">
+                            <span class="block text-sm font-medium">{{ auth('admin')->user()->name }}</span>
+                            @if ($role)<span class="block text-[11px] text-muted">{{ $role->label() }}</span>@endif
+                        </span>
+                    </a>
                     @if (Route::has('admin.logout'))
                         <form method="POST" action="{{ route('admin.logout') }}">
                             @csrf

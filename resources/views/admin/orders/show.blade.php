@@ -36,7 +36,8 @@
                             </span>
                             <div class="min-w-0 flex-1">
                                 @if ($item->product)
-                                    <a href="{{ route('admin.products.edit', $item->product) }}" class="font-medium hover:text-primary-700">{{ $item->product_name }}</a>
+                                    {{-- Staff cannot edit products, so they get the stock page instead --}}
+                                    <a href="{{ Gate::allows('catalog') ? route('admin.products.edit', $item->product) : route('admin.stock.show', $item->product) }}" class="font-medium hover:text-primary-700">{{ $item->product_name }}</a>
                                 @else
                                     <p class="font-medium">{{ $item->product_name }} <span class="text-xs text-muted">(deleted product)</span></p>
                                 @endif

@@ -3,10 +3,13 @@
 namespace App\Providers;
 
 use App\Enums\OrderStatus;
+use App\Enums\Permission;
 use App\Models\Order;
+use App\Models\User;
 use App\Services\Admin\NotificationService;
 use App\Services\Customer\CartService;
 use App\Tenancy\CurrentStore;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
 
@@ -20,6 +23,16 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        // Store permissions: @can('catalog') in views, ->middleware('can:catalog') on routes.
+        // Allowed when the user's role in the current store has it (App\Enums\StoreRole::permissions)
+        foreach (Permission::cases() as $permission) {
+            Gate::define($permission->value, function (User $user) use ($permission) {
+                $store = app(CurrentStore::class)->get();
+
+                return $store !== null && (bool) $user->roleIn($store)?->allows($permission);
+            });
+        }
+
         // The current store is available as $currentStore in every view
         View::composer('*', function ($view) {
             $view->with('currentStore', app(CurrentStore::class)->get());

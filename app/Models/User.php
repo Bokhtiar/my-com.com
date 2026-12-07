@@ -29,6 +29,9 @@ class User extends Authenticatable
         ];
     }
 
+    /** store id => role, so permission checks on one page ask the database once */
+    private array $storeRoles = [];
+
     public function stores(): BelongsToMany
     {
         return $this->belongsToMany(Store::class)->withPivot('role')->withTimestamps();
@@ -37,9 +40,18 @@ class User extends Authenticatable
     /** Role in a store, or null when the user does not work there */
     public function roleIn(Store $store): ?StoreRole
     {
-        $role = $this->stores()->whereKey($store->id)->value('store_user.role');
+        if (! array_key_exists($store->id, $this->storeRoles)) {
+            $role = $this->stores()->whereKey($store->id)->value('store_user.role');
+            $this->storeRoles[$store->id] = $role ? StoreRole::from($role) : null;
+        }
 
-        return $role ? StoreRole::from($role) : null;
+        return $this->storeRoles[$store->id];
+    }
+
+    /** Call after this user's role changes */
+    public function forgetStoreRoles(): void
+    {
+        $this->storeRoles = [];
     }
 
     public function belongsToStore(Store $store): bool

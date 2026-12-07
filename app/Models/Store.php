@@ -6,6 +6,7 @@ use App\Enums\StoreRole;
 use App\Enums\StoreStatus;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Store extends Model
 {
@@ -29,6 +30,11 @@ class Store extends Model
     public function owners(): BelongsToMany
     {
         return $this->users()->wherePivot('role', StoreRole::Owner->value);
+    }
+
+    public function invitations(): HasMany
+    {
+        return $this->hasMany(StoreInvitation::class);
     }
 
     /** One shop setting (phone, address, delivery charges…) */

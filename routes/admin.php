@@ -11,6 +11,7 @@ use App\Http\Controllers\Admin\ProductController;
 use App\Http\Controllers\Admin\ProfileController;
 use App\Http\Controllers\Admin\StaffController;
 use App\Http\Controllers\Admin\StockController;
+use App\Http\Controllers\Admin\StoreSettingsController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -68,6 +69,11 @@ Route::middleware(['auth:admin', 'store.member'])->group(function () {
         });
 
         Route::resource('banners', BannerController::class)->except('show');
+    });
+
+    Route::middleware('can:settings')->group(function () {
+        Route::get('settings', [StoreSettingsController::class, 'edit'])->name('settings.edit');
+        Route::put('settings', [StoreSettingsController::class, 'update'])->name('settings.update');
     });
 
     Route::middleware('can:staff')->group(function () {

@@ -8,6 +8,7 @@
         ['label' => 'Stock', 'icon' => 'layers', 'route' => 'admin.stock.index', 'match' => 'admin.stock.*', 'can' => 'stock'],
         ['label' => 'Banners', 'icon' => 'image', 'route' => 'admin.banners.index', 'match' => 'admin.banners.*', 'can' => 'catalog'],
         ['label' => 'Staff', 'icon' => 'users', 'route' => 'admin.staff.index', 'match' => 'admin.staff.*', 'can' => 'staff'],
+        ['label' => 'Settings', 'icon' => 'settings', 'route' => 'admin.settings.edit', 'match' => 'admin.settings.*', 'can' => 'settings'],
     ];
     $role = auth('admin')->user()?->roleIn($currentStore);
 @endphp
@@ -34,7 +35,7 @@
     <aside class="fixed inset-y-0 left-0 z-50 flex w-64 -translate-x-full flex-col border-r border-line/70 bg-surface transition-transform lg:translate-x-0"
         :class="sidebar && 'translate-x-0'">
         <div class="flex h-16 items-center gap-2 px-6 text-lg font-extrabold">
-            <span class="flex size-8 items-center justify-center rounded-lg bg-primary-600 text-sm text-white">{{ mb_substr(config('shop.name'), 0, 1) }}</span>
+            <x-store-logo class="size-8 rounded-lg text-sm" />
             {{ config('shop.name') }}
         </div>
         <nav class="flex-1 space-y-1 px-3 py-4">

@@ -23,6 +23,9 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        // config('shop') before any store changes it (StoreSettingsService::applyToConfig)
+        $this->app->instance('shop.defaults', config('shop'));
+
         // Store permissions: @can('catalog') in views, ->middleware('can:catalog') on routes.
         // Allowed when the user's role in the current store has it (App\Enums\StoreRole::permissions)
         foreach (Permission::cases() as $permission) {

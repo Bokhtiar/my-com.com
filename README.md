@@ -41,8 +41,10 @@ docker compose exec app php artisan migrate:fresh --seed
 | `APP_NAME`, `PLATFORM_NAME` | Lavirax | Platform-er nam (main site) |
 | `PLATFORM_DOMAIN` | localhost | Main domain; dokan thake `{subdomain}.PLATFORM_DOMAIN`-e |
 | `APP_TIMEZONE` | Asia/Dhaka | "Ajker sales" ei time onujayi |
-| `DELIVERY_INSIDE_DHAKA`, `DELIVERY_OUTSIDE_DHAKA` | 60, 120 | Default delivery charge (৳); dokaner nijer setting (`stores.settings`) thakle seta cholbe |
-| `SHOP_PHONE`, `SHOP_EMAIL`, `SHOP_ADDRESS`, `SHOP_FACEBOOK`… | placeholder | Default; dokaner setting thakle seta dekhay |
+| `DELIVERY_INSIDE_DHAKA`, `DELIVERY_OUTSIDE_DHAKA` | 60, 120 | Notun dokaner default delivery charge (৳) |
+| `SHOP_PHONE`, `SHOP_EMAIL`, `SHOP_ADDRESS`, `SHOP_FACEBOOK`… | placeholder / khali | Default; dokan nijer Settings-e dile seta dekhay |
+
+Dokaner nijer info (nam, logo, phone, delivery charge, color) `.env`-e na, admin → **Settings**-e (niche dekhun).
 
 `.env` bodlale: `docker compose exec app php artisan config:clear`.
 
@@ -93,6 +95,20 @@ Admin → **Staff** page (shudhu owner dekhe). Owner email diye manager ba staff
 - Uporer dan dike nam-e click korle **My profile**: nam, email ar password bodlano jay. Email ba password bodlate current password lage.
 - Local-e email jay na, `storage/logs/laravel.log`-e lekha hoy (`MAIL_MAILER=log`).
 
+## Store settings
+
+Admin → **Settings** (shudhu owner):
+
+- **Shop:** nam (puro platform-e unique), short description, logo
+- **Colour theme:** Sage, Ocean, Forest, Royal, Rose ba Charcoal
+- **Contact:** phone, email, address
+- **Delivery charge:** Dhaka-r bhitore / baire; 0 dile free
+- **Social link:** khali rakhle footer-e dekhay na
+
+- `stores.settings` JSON-e save hoy. `StoreSettingsService::applyToConfig()` protita request-e oi dokaner value `config('shop.*')`-e boshay, tai purono view ar service (checkout-er delivery charge, invoice) nijei notun value pay. Protibar default theke shuru kore, tai ek dokaner value onno dokane jay na.
+- Theme `App\Enums\StoreTheme`-e. Shop page-e `<x-store-theme />` primary/accent CSS variable bodle dey, admin panel shob shomoy Sage thake.
+- Logo `stores/{id}/logo/`-e thake. `<x-store-logo />` logo dekhay, logo na thakle nam-er prothom okkhor dekhay.
+
 ## Stock-er niyom
 
 | Ki holo | Stock |
@@ -136,6 +152,6 @@ docker compose exec app ./vendor/bin/pint     # code style
 
 ## Pore ja add kora jay
 
-- SaaS-er baki step: store setting page, signup/onboarding, super admin, billing, custom domain connect, S3.
+- SaaS-er baki step: signup/onboarding, super admin, billing, custom domain connect, S3.
 - bKash / SSLCommerz: `PlaceOrderRequest::PAYMENT_METHODS`-e method add kore `CheckoutService::placeOrder()`-e payment step.
 - Live server-e `php artisan serve`-er bodole nginx/PHP-FPM, `APP_ENV=production`, `APP_DEBUG=false`.

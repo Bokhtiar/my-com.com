@@ -15,9 +15,7 @@
 
     <div class="w-full max-w-sm">
         <div class="mb-8 text-center">
-            <span class="mx-auto flex size-12 items-center justify-center rounded-2xl bg-primary-600 text-lg font-extrabold text-white">
-                {{ mb_substr(config('shop.name'), 0, 1) }}
-            </span>
+            <x-store-logo class="mx-auto size-12 rounded-2xl text-lg" />
             <h1 class="mt-4 text-2xl">Admin panel</h1>
             <p class="mt-1 text-sm text-muted">Sign in to manage {{ config('shop.name') }}</p>
         </div>

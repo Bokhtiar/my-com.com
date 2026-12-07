@@ -25,7 +25,7 @@ class CheckoutTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        config(['shop.delivery_charge' => ['inside_dhaka' => 60, 'outside_dhaka' => 120]]);
+        $this->store->update(['settings' => ['delivery_inside_dhaka' => 60, 'delivery_outside_dhaka' => 120]]);
 
         $this->admin = $this->storeUser(['name' => 'A', 'email' => 'a@test.com', 'password' => 'x']);
         $category = Category::create(['name' => 'Shop', 'slug' => 'shop']);

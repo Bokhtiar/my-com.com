@@ -3,7 +3,7 @@
 namespace App\Http\Middleware;
 
 use App\Enums\StoreStatus;
-use App\Models\Store;
+use App\Services\Admin\StoreSettingsService;
 use App\Tenancy\CurrentStore;
 use App\Tenancy\StoreResolver;
 use Closure;
@@ -15,7 +15,11 @@ use Symfony\Component\HttpFoundation\Response;
  */
 class ResolveStore
 {
-    public function __construct(private StoreResolver $resolver, private CurrentStore $current) {}
+    public function __construct(
+        private StoreResolver $resolver,
+        private CurrentStore $current,
+        private StoreSettingsService $settings,
+    ) {}
 
     public function handle(Request $request, Closure $next): Response
     {
@@ -26,7 +30,7 @@ class ResolveStore
         }
 
         $this->current->set($store);
-        $this->shareShopConfig($store);
+        $this->settings->applyToConfig($store);
 
         // A suspended shop is closed to customers; the owner can still open the admin panel
         if ($store->status === StoreStatus::Suspended && ! $request->is('admin', 'admin/*')) {
@@ -34,29 +38,5 @@ class ResolveStore
         }
 
         return $next($request);
-    }
-
-    /** Store info replaces the single-shop values in config('shop.*') used by views and services */
-    private function shareShopConfig(Store $store): void
-    {
-        $map = [
-            'shop.contact.phone' => 'phone',
-            'shop.contact.email' => 'email',
-            'shop.contact.address' => 'address',
-            'shop.delivery_charge.inside_dhaka' => 'delivery_inside_dhaka',
-            'shop.delivery_charge.outside_dhaka' => 'delivery_outside_dhaka',
-            'shop.social.facebook' => 'facebook',
-            'shop.social.instagram' => 'instagram',
-            'shop.social.youtube' => 'youtube',
-        ];
-
-        $values = ['shop.name' => $store->name];
-        foreach ($map as $configKey => $settingKey) {
-            if (filled($store->setting($settingKey))) {
-                $values[$configKey] = $store->setting($settingKey);
-            }
-        }
-
-        config($values);
     }
 }

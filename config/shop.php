@@ -4,6 +4,9 @@ return [
     // Replaced by the current store's name on store pages (ResolveStore)
     'name' => env('PLATFORM_NAME', 'Lavirax'),
 
+    // Short line about the shop (footer, meta description)
+    'tagline' => 'Quality products, fair prices, delivered to your door across Bangladesh.',
+
     'currency_symbol' => '৳',
 
     // Delivery charge in BDT (change in .env)
@@ -18,9 +21,10 @@ return [
         'address' => env('SHOP_ADDRESS', 'Dhaka, Bangladesh'),
     ],
 
+    // Empty = link hidden in the footer
     'social' => [
-        'facebook' => env('SHOP_FACEBOOK', '#'),
-        'instagram' => env('SHOP_INSTAGRAM', '#'),
-        'youtube' => env('SHOP_YOUTUBE', '#'),
+        'facebook' => env('SHOP_FACEBOOK'),
+        'instagram' => env('SHOP_INSTAGRAM'),
+        'youtube' => env('SHOP_YOUTUBE'),
     ],
 ];

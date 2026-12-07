@@ -22,7 +22,10 @@
     <div class="sheet mx-auto max-w-3xl rounded-card border border-line/70 bg-white p-10 shadow-soft">
         <div class="flex items-start justify-between gap-6">
             <div>
-                <p class="text-2xl font-extrabold">{{ config('shop.name') }}</p>
+                <p class="flex items-center gap-3 text-2xl font-extrabold">
+                    @if ($currentStore?->setting('logo'))<x-store-logo class="size-10 rounded-lg" />@endif
+                    {{ config('shop.name') }}
+                </p>
                 <p class="mt-1 text-sm text-muted">{{ config('shop.contact.address') }}<br>{{ config('shop.contact.phone') }} · {{ config('shop.contact.email') }}</p>
             </div>
             <div class="text-right">

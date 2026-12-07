@@ -6,7 +6,6 @@ use App\Enums\DeliveryZone;
 use App\Enums\OfferTag;
 use App\Enums\OrderStatus;
 use App\Enums\StockLogType;
-use App\Models\Admin;
 use App\Models\Banner;
 use App\Models\Category;
 use App\Models\Order;
@@ -14,6 +13,7 @@ use App\Models\Product;
 use App\Notifications\Admin\NewOrderNotification;
 use App\Services\Admin\OrderService;
 use App\Services\Admin\StockService;
+use App\Tenancy\CurrentStore;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Storage;
@@ -71,6 +71,12 @@ class DemoSeeder extends Seeder
 
     public function run(): void
     {
+        if (! app(CurrentStore::class)->check()) {
+            $this->command?->error('No store selected — run StoreSeeder first.');
+
+            return;
+        }
+
         if (Product::exists()) {
             $this->command?->warn('Products already exist — demo data skipped.');
 
@@ -152,7 +158,7 @@ class DemoSeeder extends Seeder
     private function orders(): void
     {
         mt_srand(2026);
-        $admin = Admin::first();
+        $admin = app(CurrentStore::class)->get()->owners()->first();
         $stock = app(StockService::class);
         $orderService = app(OrderService::class);
         $products = Product::where('stock', '>', 8)->get();

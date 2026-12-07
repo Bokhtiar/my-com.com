@@ -21,6 +21,7 @@ class NewOrderNotification extends Notification
             'title' => 'New order '.$this->order->order_number,
             'message' => $this->order->customer_name.' · ৳'.number_format((float) $this->order->total),
             'order_id' => $this->order->id,
+            'store_id' => $this->order->store_id,
         ];
     }
 }

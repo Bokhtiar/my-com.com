@@ -8,7 +8,8 @@ use App\Http\Controllers\Customer\ProductController;
 use Illuminate\Support\Facades\Route;
 
 /*
-| Store routes (no login needed — guest checkout).
+| Shop routes (no login needed — guest checkout).
+| Loaded in bootstrap/app.php with middleware "web" + "store" (current store from the domain).
 */
 
 Route::get('/', [HomeController::class, 'index'])->name('home');

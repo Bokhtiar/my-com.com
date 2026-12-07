@@ -4,7 +4,9 @@ namespace App\Providers;
 
 use App\Enums\OrderStatus;
 use App\Models\Order;
+use App\Services\Admin\NotificationService;
 use App\Services\Customer\CartService;
+use App\Tenancy\CurrentStore;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
 
@@ -12,11 +14,17 @@ class AppServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
-        //
+        // One per request: set by the ResolveStore middleware
+        $this->app->singleton(CurrentStore::class);
     }
 
     public function boot(): void
     {
+        // The current store is available as $currentStore in every view
+        View::composer('*', function ($view) {
+            $view->with('currentStore', app(CurrentStore::class)->get());
+        });
+
         // Cart item count for the store header
         View::composer('customer.layouts.*', function ($view) {
             $view->with('cartCount', app(CartService::class)->count());
@@ -24,9 +32,9 @@ class AppServiceProvider extends ServiceProvider
 
         // Unread notifications for the admin header bell
         View::composer('admin.layouts.*', function ($view) {
-            $admin = auth('admin')->user();
-            $view->with('unreadNotifications', $admin ? $admin->unreadNotifications()->latest()->take(8)->get() : collect());
-            $view->with('pendingOrderCount', $admin ? Order::status(OrderStatus::Pending)->count() : 0);
+            $user = auth('admin')->user();
+            $view->with('unreadNotifications', $user ? app(NotificationService::class)->unread($user) : collect());
+            $view->with('pendingOrderCount', $user ? Order::status(OrderStatus::Pending)->count() : 0);
         });
     }
 }

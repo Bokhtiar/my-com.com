@@ -2,6 +2,7 @@
 
 namespace App\Services\Admin;
 
+use App\Tenancy\CurrentStore;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
@@ -10,6 +11,8 @@ use Illuminate\Validation\ValidationException;
 class AuthService
 {
     private const MAX_ATTEMPTS = 5;
+
+    public function __construct(private CurrentStore $store) {}
 
     public function login(string $email, string $password, bool $remember, string $ip): void
     {
@@ -21,7 +24,11 @@ class AuthService
             ]);
         }
 
-        if (! Auth::guard('admin')->attempt(['email' => $email, 'password' => $password], $remember)) {
+        // Right password but not working in this store counts as a wrong login (does not reveal the account)
+        $guard = Auth::guard('admin');
+        $user = $guard->validate(['email' => $email, 'password' => $password]) ? $guard->getLastAttempted() : null;
+
+        if (! $user || ! $user->belongsToStore($this->store->get())) {
             RateLimiter::hit($key, 60);
 
             throw ValidationException::withMessages([
@@ -29,6 +36,7 @@ class AuthService
             ]);
         }
 
+        $guard->login($user, $remember);
         RateLimiter::clear($key);
         session()->regenerate();
     }

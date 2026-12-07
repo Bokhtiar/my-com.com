@@ -2,7 +2,6 @@
 
 namespace Tests\Feature\Admin;
 
-use App\Models\Admin;
 use App\Models\Category;
 use App\Models\Product;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -18,7 +17,7 @@ class CategoryTest extends TestCase
     {
         parent::setUp();
         Storage::fake('public');
-        $this->actingAs(Admin::create(['name' => 'A', 'email' => 'a@test.com', 'password' => 'x']), 'admin');
+        $this->actingAs($this->storeUser(['name' => 'A', 'email' => 'a@test.com', 'password' => 'x']), 'admin');
     }
 
     public function test_create_update_and_delete_category(): void

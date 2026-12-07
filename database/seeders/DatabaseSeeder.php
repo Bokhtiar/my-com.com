@@ -8,9 +8,9 @@ class DatabaseSeeder extends Seeder
 {
     public function run(): void
     {
-        $this->call(AdminSeeder::class);
+        $this->call(StoreSeeder::class);
 
-        // Sample categories, products and banners for local development only
+        // Sample categories, products, banners and orders for the first store (local development only)
         if (app()->environment('local')) {
             $this->call(DemoSeeder::class);
         }

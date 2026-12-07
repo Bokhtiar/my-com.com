@@ -1,6 +1,5 @@
 <?php
 
-use App\Models\Admin;
 use App\Models\User;
 
 return [
@@ -44,9 +43,10 @@ return [
             'provider' => 'users',
         ],
 
+        // Store owners and staff (users table); which store they may open is checked per request
         'admin' => [
             'driver' => 'session',
-            'provider' => 'admins',
+            'provider' => 'users',
             // "Remember me" keeps the admin logged in for 7 days at most (minutes)
             'remember' => 60 * 24 * 7,
         ],
@@ -73,11 +73,6 @@ return [
         'users' => [
             'driver' => 'eloquent',
             'model' => env('AUTH_MODEL', User::class),
-        ],
-
-        'admins' => [
-            'driver' => 'eloquent',
-            'model' => Admin::class,
         ],
 
         // 'users' => [

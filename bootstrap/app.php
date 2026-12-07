@@ -1,6 +1,9 @@
 <?php
 
 use App\Exceptions\ServiceException;
+use App\Http\Middleware\EnsureStoreMember;
+use App\Http\Middleware\ResolveStore;
+use Illuminate\Contracts\Auth\Middleware\AuthenticatesRequests;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -9,17 +12,35 @@ use Illuminate\Support\Facades\Route;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
-        web: __DIR__.'/../routes/customer.php',
         commands: __DIR__.'/../routes/console.php',
         health: '/up',
         then: function () {
+            // Main site (lavirax.com): platform pages. Registered first so it wins on the main domain
             Route::middleware('web')
+                ->domain(config('lavirax.domain'))
+                ->name('platform.')
+                ->group(base_path('routes/platform.php'));
+
+            // Any other host is a store (subdomain or own domain): shop + its admin panel
+            Route::middleware(['web', 'store'])
+                ->group(base_path('routes/customer.php'));
+
+            Route::middleware(['web', 'store'])
                 ->prefix('admin')
                 ->name('admin.')
                 ->group(base_path('routes/admin.php'));
         },
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        $middleware->alias([
+            'store' => ResolveStore::class,
+            'store.member' => EnsureStoreMember::class,
+        ]);
+
+        // The store must be known before login checks and route-model binding,
+        // so {product}/{order} in a URL can only find this store's rows
+        $middleware->prependToPriorityList(AuthenticatesRequests::class, ResolveStore::class);
+
         // Not logged in as admin → admin login page
         $middleware->redirectGuestsTo(fn (Request $request) => route('admin.login'));
         // Already logged in admin opening the login page → dashboard

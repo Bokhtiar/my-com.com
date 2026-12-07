@@ -2,10 +2,13 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\BelongsToStore;
 use Illuminate\Database\Eloquent\Model;
 
 class Cart extends Model
 {
+    use BelongsToStore;
+
     protected $fillable = ['token', 'items'];
 
     protected function casts(): array

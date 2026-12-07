@@ -1,0 +1,6 @@
+@extends('errors.layout')
+@section('code', '⏸')
+@section('title', config('shop.name').' is closed for now')
+@section('message', 'This shop is not taking orders at the moment. Please check back later.')
+@section('home_url', route('platform.home'))
+@section('home_label', 'Go to '.config('lavirax.name'))

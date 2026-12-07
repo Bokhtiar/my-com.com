@@ -1,6 +1,8 @@
-# My Ecom — Basic E-commerce (Laravel + Tailwind)
+# Lavirax — Multi-store E-commerce (Laravel + Tailwind)
 
-Customer store (login chara order, Cash on Delivery) ar admin panel (dashboard, order, stock, product, category, banner).
+Ek system-e onek online dokan (SaaS). Prottek dokaner nijer subdomain, product, order, stock ar admin panel ache.
+Customer login chara order korte pare (Cash on Delivery).
+Prothom dokan "My Ecom" (ager single shop-er data).
 
 ## Chalano (Docker)
 
@@ -15,15 +17,18 @@ docker compose exec app npm run build
 
 | Ki | Kothay |
 | --- | --- |
-| Store | http://localhost:8001 |
-| Admin | http://localhost:8001/admin |
+| Platform (Lavirax main site) | http://localhost:8001 |
+| Prothom dokan (My Ecom) | http://myecom.localhost:8001 |
+| Dokaner admin | http://myecom.localhost:8001/admin |
 | MySQL (PC theke, jemon TablePlus) | `localhost:3308`, db `my_ecom`, user `my_ecom`, password `secret` |
 
 Port `.env`-e `APP_PORT` ar `FORWARD_DB_PORT` diye bodlano jay (8000/3306 ei PC-te onno project use korche).
 
-**Admin login:** `admin@myecom.test` / `password` — live korar age `.env`-e `ADMIN_EMAIL` / `ADMIN_PASSWORD` bodle tarpor seed korun. Seeder abar chalale existing admin-er password bodlay na.
+`*.localhost` Chrome/Firefox nijei PC-te niye ashe, tai subdomain-er jonno `/etc/hosts`-e kichu lagbe na.
 
-**Demo data:** `APP_ENV=local` hole seeder 6-ta category, 24-ta product, 3-ta banner ar gato 14 diner sample order banay (ager product thakle skip kore). Shob muche notun kore shuru:
+**My Ecom-er owner login:** `admin@myecom.test` / `password` (`.env`-e `ADMIN_EMAIL` / `ADMIN_PASSWORD`). Seeder abar chalale existing password bodlay na.
+
+**Demo data:** `APP_ENV=local` hole seeder My Ecom store-e 6-ta category, 24-ta product, 3-ta banner ar gato 14 diner sample order banay (ager product thakle skip kore). Shob muche notun kore shuru:
 
 ```bash
 docker compose exec app php artisan migrate:fresh --seed
@@ -33,12 +38,11 @@ docker compose exec app php artisan migrate:fresh --seed
 
 | Key | Default | Kaj |
 | --- | --- | --- |
-| `APP_NAME` | My Ecom | Store-er nam (header, invoice, title) |
+| `APP_NAME`, `PLATFORM_NAME` | Lavirax | Platform-er nam (main site) |
+| `PLATFORM_DOMAIN` | localhost | Main domain; dokan thake `{subdomain}.PLATFORM_DOMAIN`-e |
 | `APP_TIMEZONE` | Asia/Dhaka | "Ajker sales" ei time onujayi |
-| `DELIVERY_INSIDE_DHAKA` | 60 | Dhaka-r bhitore delivery charge (৳) |
-| `DELIVERY_OUTSIDE_DHAKA` | 120 | Dhaka-r baire delivery charge (৳) |
-| `SHOP_PHONE`, `SHOP_EMAIL`, `SHOP_ADDRESS` | placeholder | Footer, trust strip ar invoice-e dekhay |
-| `SHOP_FACEBOOK`, `SHOP_INSTAGRAM`, `SHOP_YOUTUBE` | `#` | Footer social link |
+| `DELIVERY_INSIDE_DHAKA`, `DELIVERY_OUTSIDE_DHAKA` | 60, 120 | Default delivery charge (৳); dokaner nijer setting (`stores.settings`) thakle seta cholbe |
+| `SHOP_PHONE`, `SHOP_EMAIL`, `SHOP_ADDRESS`, `SHOP_FACEBOOK`… | placeholder | Default; dokaner setting thakle seta dekhay |
 
 `.env` bodlale: `docker compose exec app php artisan config:clear`.
 
@@ -51,6 +55,21 @@ docker compose exec app php artisan migrate:fresh --seed
 | Checkout form-er info, Buy Now item | 7 din | Session-e thake |
 
 Login chara cart chinte shudhu browser-er cookie-i upay. Tai customer cookie clear korle, incognito ba onno browser/phone use korle ager cart pabe na. Chrome cookie 400 din porjonto rakhe, kintu protita visit-e meyad abar bare.
+
+## Multi-store (kivabe dokan alada thake)
+
+- Ekta database. Dokaner protita table-e (category, product, banner, order, stock_logs, cart, newsletter) `store_id` ache.
+- Domain theke dokan chena jay (`ResolveStore` middleware):
+  - `rahim.localhost` → subdomain `rahim`
+  - `rahimshop.com` → verified custom domain
+  - Main domain → platform page
+  - Ojana subdomain → "Store not found"
+- Model-e `BelongsToStore` trait thake. Eta protita query-te nijei `where store_id = current store` boshay, ar notun row-e `store_id` nijei dey. Tai `{product}` / `{order}` URL diye onno dokaner jinish khola jay na (404).
+- `users` + `store_user` (role: owner / manager / staff). Ekjon user onek dokane kaj korte pare. Login hoy dokan-wise: je dokane kaj kore na, sekhane login hobe na.
+- Bell notification e `store_id` thake, tai dui dokaner user ek dokane onno dokaner alert dekhe na.
+- Upload hoy dokan-wise folder-e: `stores/{store_id}/products/...`
+- Dokan `suspended` hole customer "closed" page dekhe; owner admin-e dhukte pare.
+- Slug, order number, cart token dokan-wise unique; dui dokane same slug thakte pare.
 
 ## Stock-er niyom
 
@@ -72,8 +91,12 @@ app/Http/Controllers/{Admin,Customer}   app/Http/Requests/{Admin,Customer}
 app/Services/{Admin,Customer}           app/Services/ImageService.php, SlugService.php
 app/Enums                               OfferTag, OrderStatus, DeliveryZone, StockLogType
 app/Notifications/Admin                 NewOrderNotification, LowStockNotification
-resources/views/{admin,customer,components,errors}
-routes/customer.php, routes/admin.php   (admin: /admin, auth:admin)
+app/Tenancy                             CurrentStore (ei request-er dokan), StoreResolver (host → dokan)
+app/Models/Concerns/BelongsToStore.php  store_id scope
+app/Http/Middleware                     ResolveStore, EnsureStoreMember
+resources/views/{admin,customer,platform,components,errors}
+routes/platform.php                     main domain (lavirax)
+routes/customer.php, routes/admin.php   dokaner domain (admin: /admin, auth:admin + store.member)
 ```
 
 - Service kono kaj allow na korle `App\Exceptions\ServiceException` throw kore → user error toast dekhe (`bootstrap/app.php`).
@@ -82,6 +105,8 @@ routes/customer.php, routes/admin.php   (admin: /admin, auth:admin)
 
 ## Test
 
+Protita test `teststore.localhost`-e chole. Request-er age dokan khali kore deya hoy, tai shudhu domain dekhe dokan chena jay, ashol request-er motoi. Ek dokan theke onno dokaner data dhora jay na, eta `tests/Feature/TenancyTest.php` check kore.
+
 ```bash
 docker compose exec app php artisan test     # in-memory sqlite, ashol database-e haat dey na
 docker compose exec app ./vendor/bin/pint     # code style
@@ -89,6 +114,6 @@ docker compose exec app ./vendor/bin/pint     # code style
 
 ## Pore ja add kora jay
 
+- SaaS-er baki step: staff role permission, store setting page, signup/onboarding, super admin, billing, custom domain connect, S3.
 - bKash / SSLCommerz: `PlaceOrderRequest::PAYMENT_METHODS`-e method add kore `CheckoutService::placeOrder()`-e payment step.
-- Admin password change page, ar ekadhik admin.
 - Live server-e `php artisan serve`-er bodole nginx/PHP-FPM, `APP_ENV=production`, `APP_DEBUG=false`.

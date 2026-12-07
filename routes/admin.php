@@ -11,8 +11,8 @@ use App\Http\Controllers\Admin\StockController;
 use Illuminate\Support\Facades\Route;
 
 /*
-| Admin routes. Loaded in bootstrap/app.php with:
-|   prefix "admin", name "admin.", middleware "web".
+| Store admin panel. Loaded in bootstrap/app.php with:
+|   prefix "admin", name "admin.", middleware "web" + "store" (current store from the domain).
 */
 
 Route::middleware('guest:admin')->group(function () {
@@ -20,7 +20,7 @@ Route::middleware('guest:admin')->group(function () {
     Route::post('login', [AuthController::class, 'store'])->name('login.store');
 });
 
-Route::middleware('auth:admin')->group(function () {
+Route::middleware(['auth:admin', 'store.member'])->group(function () {
     Route::post('logout', [AuthController::class, 'destroy'])->name('logout');
 
     Route::get('/', [DashboardController::class, 'index'])->name('dashboard');

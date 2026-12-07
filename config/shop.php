@@ -1,7 +1,8 @@
 <?php
 
 return [
-    'name' => env('APP_NAME', 'My Ecom'),
+    // Replaced by the current store's name on store pages (ResolveStore)
+    'name' => env('PLATFORM_NAME', 'Lavirax'),
 
     'currency_symbol' => '৳',
 

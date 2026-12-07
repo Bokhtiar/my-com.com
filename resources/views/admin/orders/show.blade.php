@@ -69,7 +69,7 @@
                                     {{ $log->quantity > 0 ? '+' : '' }}{{ $log->quantity }}
                                 </span>
                                 <span class="font-medium">{{ $log->product?->name }}</span>
-                                <span class="text-muted">{{ $log->type->label() }}{{ $log->admin ? ' by '.$log->admin->name : '' }} · {{ $log->created_at->format('d M, h:i A') }}</span>
+                                <span class="text-muted">{{ $log->type->label() }}{{ $log->user ? ' by '.$log->user->name : '' }} · {{ $log->created_at->format('d M, h:i A') }}</span>
                             </li>
                         @endforeach
                     </ul>

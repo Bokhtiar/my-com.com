@@ -62,7 +62,7 @@
                                         @if ($log->order)
                                             · <a href="{{ route('admin.orders.show', $log->order) }}" class="text-primary-700 hover:underline">{{ $log->order->order_number }}</a>
                                         @endif
-                                        <span class="block text-xs text-muted">{{ collect([$log->note, $log->admin ? 'by '.$log->admin->name : null])->filter()->implode(' · ') }}</span>
+                                        <span class="block text-xs text-muted">{{ collect([$log->note, $log->user ? 'by '.$log->user->name : null])->filter()->implode(' · ') }}</span>
                                     </td>
                                 </tr>
                             @endforeach

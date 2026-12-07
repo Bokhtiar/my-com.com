@@ -2,7 +2,6 @@
 
 namespace Tests\Feature\Admin;
 
-use App\Models\Admin;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -18,7 +17,7 @@ class AuthTest extends TestCase
 
     public function test_admin_can_log_in_and_out(): void
     {
-        $admin = Admin::create(['name' => 'A', 'email' => 'a@test.com', 'password' => 'secret123']);
+        $admin = $this->storeUser(['name' => 'A', 'email' => 'a@test.com', 'password' => 'secret123']);
 
         $this->get(route('admin.login'))->assertOk()->assertSee('Admin panel');
 
@@ -35,7 +34,7 @@ class AuthTest extends TestCase
 
     public function test_wrong_password_fails_and_is_rate_limited(): void
     {
-        Admin::create(['name' => 'A', 'email' => 'a@test.com', 'password' => 'secret123']);
+        $this->storeUser(['name' => 'A', 'email' => 'a@test.com', 'password' => 'secret123']);
 
         foreach (range(1, 5) as $i) {
             $this->post(route('admin.login.store'), ['email' => 'a@test.com', 'password' => 'wrong'])
@@ -51,7 +50,7 @@ class AuthTest extends TestCase
     {
         $this->assertSame(10080, (int) config('session.lifetime'));
 
-        Admin::create(['name' => 'A', 'email' => 'a@test.com', 'password' => 'secret123']);
+        $this->storeUser(['name' => 'A', 'email' => 'a@test.com', 'password' => 'secret123']);
         $response = $this->post(route('admin.login.store'), ['email' => 'a@test.com', 'password' => 'secret123', 'remember' => '1']);
 
         $cookie = collect($response->headers->getCookies())->first(fn ($c) => str_starts_with($c->getName(), 'remember_admin_'));

@@ -6,7 +6,6 @@ use App\Enums\DeliveryZone;
 use App\Enums\OrderStatus;
 use App\Enums\StockLogType;
 use App\Exceptions\ServiceException;
-use App\Models\Admin;
 use App\Models\Order;
 use App\Models\Product;
 use App\Notifications\Admin\NewOrderNotification;
@@ -117,7 +116,7 @@ class CheckoutService
             return $order;
         });
 
-        Notification::send(Admin::all(), new NewOrderNotification($order));
+        Notification::send($order->store->users, new NewOrderNotification($order));
 
         $this->cart->clear($details['buy_now'] ? CartService::BUY_NOW : CartService::CART);
         session()->forget(self::SESSION_KEY);

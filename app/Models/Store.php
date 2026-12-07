@@ -1,0 +1,50 @@
+<?php
+
+namespace App\Models;
+
+use App\Enums\StoreRole;
+use App\Enums\StoreStatus;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+
+class Store extends Model
+{
+    protected $fillable = ['name', 'subdomain', 'custom_domain', 'domain_verified_at', 'status', 'trial_ends_at', 'settings'];
+
+    protected function casts(): array
+    {
+        return [
+            'status' => StoreStatus::class,
+            'trial_ends_at' => 'datetime',
+            'domain_verified_at' => 'datetime',
+            'settings' => 'array',
+        ];
+    }
+
+    public function users(): BelongsToMany
+    {
+        return $this->belongsToMany(User::class)->withPivot('role')->withTimestamps();
+    }
+
+    public function owners(): BelongsToMany
+    {
+        return $this->users()->wherePivot('role', StoreRole::Owner->value);
+    }
+
+    /** One shop setting (phone, address, delivery charges…) */
+    public function setting(string $key, mixed $default = null): mixed
+    {
+        return data_get($this->settings, $key, $default);
+    }
+
+    /** Store home page: own domain once it is verified, otherwise the subdomain */
+    public function url(string $path = ''): string
+    {
+        $host = $this->custom_domain && $this->domain_verified_at
+            ? $this->custom_domain
+            : $this->subdomain.'.'.config('lavirax.domain');
+        $port = config('lavirax.port') ? ':'.config('lavirax.port') : '';
+
+        return config('lavirax.scheme').'://'.$host.$port.'/'.ltrim($path, '/');
+    }
+}

@@ -56,9 +56,12 @@
                 </a>
             @endforeach
         </nav>
-        <div class="border-t border-line/70 p-3">
+        <div class="space-y-1 border-t border-line/70 p-3">
             <a href="{{ route('home') }}" target="_blank" class="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-muted hover:bg-canvas hover:text-ink">
                 <x-icon name="home" /> View store
+            </a>
+            <a href="{{ route('platform.stores.index') }}" class="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-muted hover:bg-canvas hover:text-ink">
+                <x-icon name="grid" /> My stores · {{ config('lavirax.name') }}
             </a>
         </div>
     </aside>

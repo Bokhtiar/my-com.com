@@ -26,7 +26,11 @@
                     @if ($currentStore?->setting('logo'))<x-store-logo class="size-10 rounded-lg" />@endif
                     {{ config('shop.name') }}
                 </p>
-                <p class="mt-1 text-sm text-muted">{{ config('shop.contact.address') }}<br>{{ config('shop.contact.phone') }} · {{ config('shop.contact.email') }}</p>
+                <p class="mt-1 text-sm text-muted">
+                    {{ config('shop.contact.address') }}
+                    @if (config('shop.contact.address'))<br>@endif
+                    {{ collect([config('shop.contact.phone'), config('shop.contact.email')])->filter()->implode(' · ') }}
+                </p>
             </div>
             <div class="text-right">
                 <p class="text-3xl font-bold tracking-tight text-primary-700">INVOICE</p>

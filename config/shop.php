@@ -15,10 +15,11 @@ return [
         'outside_dhaka' => (int) env('DELIVERY_OUTSIDE_DHAKA', 120),
     ],
 
+    // Empty = not shown. Each store fills its own in Admin → Settings
     'contact' => [
-        'phone' => env('SHOP_PHONE', '+880 1700-000000'),
-        'email' => env('SHOP_EMAIL', 'support@myecom.test'),
-        'address' => env('SHOP_ADDRESS', 'Dhaka, Bangladesh'),
+        'phone' => env('SHOP_PHONE'),
+        'email' => env('SHOP_EMAIL'),
+        'address' => env('SHOP_ADDRESS'),
     ],
 
     // Empty = link hidden in the footer

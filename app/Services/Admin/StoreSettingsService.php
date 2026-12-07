@@ -29,16 +29,22 @@ class StoreSettingsService
     public function __construct(private ImageService $images) {}
 
     /**
-     * @param  array{name: string, theme: string, remove_logo?: bool, logo?: UploadedFile}  $data  plus CONFIG_KEYS
+     * Saves the fields that are in $data; others stay as they are (the setup wizard sends a few at a time).
+     *
+     * @param  array{name?: string, theme?: string, remove_logo?: bool, logo?: UploadedFile}  $data  plus CONFIG_KEYS
      */
     public function update(Store $store, array $data): void
     {
         $settings = $store->settings ?? [];
 
         foreach (array_keys(self::CONFIG_KEYS) as $key) {
-            $settings[$key] = $data[$key] ?? null;
+            if (array_key_exists($key, $data)) {
+                $settings[$key] = $data[$key];
+            }
         }
-        $settings['theme'] = StoreTheme::from($data['theme'])->value;
+        if (isset($data['theme'])) {
+            $settings['theme'] = StoreTheme::from($data['theme'])->value;
+        }
 
         $logo = $settings['logo'] ?? null;
         if (($data['logo'] ?? null) instanceof UploadedFile) {
@@ -49,7 +55,20 @@ class StoreSettingsService
         }
         $settings['logo'] = $logo;
 
-        $store->update(['name' => $data['name'], 'settings' => $settings]);
+        $store->name = $data['name'] ?? $store->name;
+        $store->settings = $settings;
+        $store->save();
+    }
+
+    /** The owner finished (or skipped) the first-time setup */
+    public function markOnboarded(Store $store): void
+    {
+        $store->update(['settings' => array_merge($store->settings ?? [], ['onboarded_at' => now()->toIso8601String()])]);
+    }
+
+    public function isOnboarded(Store $store): bool
+    {
+        return filled($store->setting('onboarded_at'));
     }
 
     /** Makes config('shop.*') show this store's info, so every page and service uses it */

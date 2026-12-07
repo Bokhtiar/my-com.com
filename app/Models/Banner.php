@@ -10,12 +10,13 @@ class Banner extends Model
 {
     use BelongsToStore;
 
-    protected $fillable = ['title', 'subtitle', 'image', 'link', 'button_text', 'sort_order', 'is_active'];
+    protected $fillable = ['title', 'subtitle', 'image', 'link', 'button_text', 'sort_order', 'is_active', 'is_sample'];
 
     protected function casts(): array
     {
         return [
             'is_active' => 'boolean',
+            'is_sample' => 'boolean',
             'sort_order' => 'integer',
         ];
     }

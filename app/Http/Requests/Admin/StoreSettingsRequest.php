@@ -24,6 +24,12 @@ class StoreSettingsRequest extends FormRequest
 
     public function rules(): array
     {
+        return self::fieldRules();
+    }
+
+    /** Also used by the setup wizard (OnboardingRequest), a few fields per step */
+    public static function fieldRules(): array
+    {
         $link = ['nullable', 'url:http,https', 'max:255'];
 
         return [

@@ -20,6 +20,37 @@
 @section('heading', 'Dashboard')
 
 @section('content')
+    {{-- New store: finish setup / remove the sample products --}}
+    @if ((! $onboarded && Gate::allows('settings')) || ($sampleCount > 0 && Gate::allows('catalog')))
+        <div class="mb-6 grid gap-4 lg:grid-cols-2">
+            @if (! $onboarded && Gate::allows('settings'))
+                <div class="flex flex-wrap items-center gap-4 rounded-card border border-primary-200 bg-primary-50 p-5">
+                    <span class="flex size-11 items-center justify-center rounded-xl bg-white text-primary-600"><x-icon name="settings" /></span>
+                    <div class="min-w-0 flex-1">
+                        <p class="font-semibold">Finish setting up your shop</p>
+                        <p class="text-sm text-muted">Logo, colours, phone and delivery charges — 2 minutes.</p>
+                    </div>
+                    <x-button href="{{ route('admin.onboarding.show') }}" size="sm">Continue setup</x-button>
+                </div>
+            @endif
+            @if ($sampleCount > 0 && Gate::allows('catalog'))
+                <div class="flex flex-wrap items-center gap-4 rounded-card border border-amber-200 bg-amber-50 p-5">
+                    <span class="flex size-11 items-center justify-center rounded-xl bg-white text-amber-600"><x-icon name="box" /></span>
+                    <div class="min-w-0 flex-1">
+                        <p class="font-semibold">Your shop shows sample products</p>
+                        <p class="text-sm text-muted">They help you see how the shop looks. Remove them before you start selling.</p>
+                    </div>
+                    <form method="POST" action="{{ route('admin.sample-data.destroy') }}" x-data
+                        x-on:submit="if (!confirm('Remove all sample products, categories and the sample banner?')) $event.preventDefault()">
+                        @csrf
+                        @method('DELETE')
+                        <x-button type="submit" size="sm" variant="outline">Remove sample data</x-button>
+                    </form>
+                </div>
+            @endif
+        </div>
+    @endif
+
     <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         @foreach ($cards as $card)
             <a @if (isset($card['href'])) href="{{ $card['href'] }}" @endif

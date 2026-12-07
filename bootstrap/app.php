@@ -41,10 +41,10 @@ return Application::configure(basePath: dirname(__DIR__))
         // so {product}/{order} in a URL can only find this store's rows
         $middleware->prependToPriorityList(AuthenticatesRequests::class, ResolveStore::class);
 
-        // Not logged in as admin → admin login page
-        $middleware->redirectGuestsTo(fn (Request $request) => route('admin.login'));
-        // Already logged in admin opening the login page → dashboard
-        $middleware->redirectUsersTo(fn (Request $request) => route('admin.dashboard'));
+        // Not logged in → login page of the main site or of this store's admin panel
+        $middleware->redirectGuestsTo(fn (Request $request) => $request->routeIs('platform.*') ? route('platform.login') : route('admin.login'));
+        // Already logged in and opening a login/signup page → "My stores" or the store dashboard
+        $middleware->redirectUsersTo(fn (Request $request) => $request->routeIs('platform.*') ? route('platform.stores.index') : route('admin.dashboard'));
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->dontReport(ServiceException::class);

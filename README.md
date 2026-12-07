@@ -17,7 +17,7 @@ docker compose exec app npm run build
 
 | Ki | Kothay |
 | --- | --- |
-| Platform (Lavirax main site) | http://localhost:8001 |
+| Platform (Lavirax main site, signup, My stores) | http://localhost:8001 |
 | Prothom dokan (My Ecom) | http://myecom.localhost:8001 |
 | Dokaner admin | http://myecom.localhost:8001/admin |
 | MySQL (PC theke, jemon TablePlus) | `localhost:3308`, db `my_ecom`, user `my_ecom`, password `secret` |
@@ -42,7 +42,7 @@ docker compose exec app php artisan migrate:fresh --seed
 | `PLATFORM_DOMAIN` | localhost | Main domain; dokan thake `{subdomain}.PLATFORM_DOMAIN`-e |
 | `APP_TIMEZONE` | Asia/Dhaka | "Ajker sales" ei time onujayi |
 | `DELIVERY_INSIDE_DHAKA`, `DELIVERY_OUTSIDE_DHAKA` | 60, 120 | Notun dokaner default delivery charge (৳) |
-| `SHOP_PHONE`, `SHOP_EMAIL`, `SHOP_ADDRESS`, `SHOP_FACEBOOK`… | placeholder / khali | Default; dokan nijer Settings-e dile seta dekhay |
+| `SHOP_PHONE`, `SHOP_EMAIL`, `SHOP_ADDRESS`, `SHOP_FACEBOOK`… | khali | Prothom dokaner jonno shudhu; khali thakle shop-e dekhay na |
 
 Dokaner nijer info (nam, logo, phone, delivery charge, color) `.env`-e na, admin → **Settings**-e (niche dekhun).
 
@@ -94,6 +94,26 @@ Admin → **Staff** page (shudhu owner dekhe). Owner email diye manager ba staff
 - Bad deya manush porer click-ei logout hoye jay. Tar account thake, shudhu ei dokane dhukte pare na.
 - Uporer dan dike nam-e click korle **My profile**: nam, email ar password bodlano jay. Email ba password bodlate current password lage.
 - Local-e email jay na, `storage/logs/laravel.log`-e lekha hoy (`MAIL_MAILER=log`).
+
+## Notun dokan (signup)
+
+1. http://localhost:8001 → **Start free trial**. Signup form-e dokaner nam ar web address (`rahim-fashion.localhost`) dite hoy; nam likhle address nijei bhore jay, ar free kina sathe sathe check hoy. Tarpor nijer nam, email ar password.
+2. Signup holei dokan toiri hoy:
+   - Owner hishebe account toiri hoy.
+   - 14 din trial shuru hoy.
+   - **Sample data** boshe: 3-ta category, 6-ta product (stock shoho), 1-ta banner (`is_sample = true`).
+3. Sathe sathe notun dokaner admin-e chole jay, ager thekei login kora obosthay. Setup wizard (`/admin/welcome`):
+   - Look: description, logo, color
+   - Contact ar delivery charge
+   - Ready: ki korte hobe tar list
+4. Dashboard-e "Finish setting up" ar "Remove sample data" card thake. Sample muchle owner-er nijer product thake; nijer product thaka sample category-o thake.
+
+- **Login:** main site (`localhost:8001/login`, guard `web`) ar dokaner admin (`{dokan}.localhost:8001/admin/login`, guard `admin`) alada. Karon protita domain-er cookie alada.
+- **My stores** (`localhost:8001/stores`): user-er shob dokan, role ar trial-er koto din baki. Ekhan theke notun dokan khola jay.
+- **"Open admin":** ekta one-time link banay (`/admin/enter/{token}`). Link 2 minute kaj kore, ekbar-i use kora jay, ar shudhu oi dokane kaj kore (`StoreEntryService`). Dokaner admin-er sidebar-e "My stores" link diye main site-e ferot jawa jay.
+- **Code:**
+  - `app/Services/Platform`: signup, provisioning, platform login
+  - `app/Http/Controllers/Platform` ar `routes/platform.php`
 
 ## Store settings
 
@@ -152,6 +172,6 @@ docker compose exec app ./vendor/bin/pint     # code style
 
 ## Pore ja add kora jay
 
-- SaaS-er baki step: signup/onboarding, super admin, billing, custom domain connect, S3.
+- SaaS-er baki step: super admin, billing, custom domain connect, S3.
 - bKash / SSLCommerz: `PlaceOrderRequest::PAYMENT_METHODS`-e method add kore `CheckoutService::placeOrder()`-e payment step.
 - Live server-e `php artisan serve`-er bodole nginx/PHP-FPM, `APP_ENV=production`, `APP_DEBUG=false`.

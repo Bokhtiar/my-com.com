@@ -6,9 +6,11 @@ use App\Http\Controllers\Admin\CategoryController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\InvitationController;
 use App\Http\Controllers\Admin\NotificationController;
+use App\Http\Controllers\Admin\OnboardingController;
 use App\Http\Controllers\Admin\OrderController;
 use App\Http\Controllers\Admin\ProductController;
 use App\Http\Controllers\Admin\ProfileController;
+use App\Http\Controllers\Admin\SampleDataController;
 use App\Http\Controllers\Admin\StaffController;
 use App\Http\Controllers\Admin\StockController;
 use App\Http\Controllers\Admin\StoreSettingsController;
@@ -23,6 +25,9 @@ Route::middleware('guest:admin')->group(function () {
     Route::get('login', [AuthController::class, 'create'])->name('login');
     Route::post('login', [AuthController::class, 'store'])->name('login.store');
 });
+
+// One-time login link from the main site ("My stores" → Open admin, or right after signup)
+Route::get('enter/{token}', [AuthController::class, 'enter'])->middleware('throttle:20,1')->name('enter');
 
 // Invite link from the email (works logged in or out)
 Route::get('invitations/{token}', [InvitationController::class, 'show'])->name('invitations.show');
@@ -69,11 +74,18 @@ Route::middleware(['auth:admin', 'store.member'])->group(function () {
         });
 
         Route::resource('banners', BannerController::class)->except('show');
+
+        Route::delete('sample-data', [SampleDataController::class, 'destroy'])->name('sample-data.destroy');
     });
 
     Route::middleware('can:settings')->group(function () {
         Route::get('settings', [StoreSettingsController::class, 'edit'])->name('settings.edit');
         Route::put('settings', [StoreSettingsController::class, 'update'])->name('settings.update');
+
+        // First-time setup wizard
+        Route::get('welcome/{step?}', [OnboardingController::class, 'show'])->whereNumber('step')->name('onboarding.show');
+        Route::put('welcome/{step}', [OnboardingController::class, 'update'])->whereIn('step', ['1', '2'])->name('onboarding.update');
+        Route::post('welcome/skip', [OnboardingController::class, 'skip'])->name('onboarding.skip');
     });
 
     Route::middleware('can:staff')->group(function () {

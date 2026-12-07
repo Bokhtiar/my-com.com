@@ -88,9 +88,12 @@
             <div>
                 <p class="text-sm font-semibold">Contact</p>
                 <ul class="mt-3 space-y-2 text-sm text-muted">
-                    <li class="flex items-center gap-2"><x-icon name="phone" class="size-4" /> {{ config('shop.contact.phone') }}</li>
-                    <li class="flex items-center gap-2"><x-icon name="mail" class="size-4" /> {{ config('shop.contact.email') }}</li>
-                    <li class="flex items-center gap-2"><x-icon name="pin" class="size-4" /> {{ config('shop.contact.address') }}</li>
+                    @foreach (['phone' => 'phone', 'email' => 'mail', 'address' => 'pin'] as $key => $icon)
+                        @if (filled(config('shop.contact.'.$key)))
+                            <li class="flex items-center gap-2"><x-icon :name="$icon" class="size-4 shrink-0" /> {{ config('shop.contact.'.$key) }}</li>
+                        @endif
+                    @endforeach
+                    <li class="flex items-center gap-2"><x-icon name="shield" class="size-4 shrink-0" /> Cash on Delivery</li>
                 </ul>
                 @php $social = array_filter(config('shop.social'), fn ($url) => filled($url) && $url !== '#'); @endphp
                 @if ($social)

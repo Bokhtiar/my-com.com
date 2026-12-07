@@ -17,7 +17,7 @@ class Product extends Model
     protected $fillable = [
         'category_id', 'name', 'slug', 'short_description', 'description',
         'price', 'discount_price', 'stock', 'low_stock_threshold',
-        'offer_tag', 'variants', 'is_active',
+        'offer_tag', 'variants', 'is_active', 'is_sample',
     ];
 
     protected function casts(): array
@@ -30,6 +30,7 @@ class Product extends Model
             'offer_tag' => OfferTag::class,
             'variants' => 'array',
             'is_active' => 'boolean',
+            'is_sample' => 'boolean',
         ];
     }
 

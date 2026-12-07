@@ -12,7 +12,7 @@
             'text' => 'Inside Dhaka ৳'.config('shop.delivery_charge.inside_dhaka').' · Outside ৳'.config('shop.delivery_charge.outside_dhaka')],
         ['icon' => 'shield', 'title' => 'Cash on Delivery', 'text' => 'Pay when the parcel reaches you'],
         ['icon' => 'refresh', 'title' => '7-day easy return', 'text' => 'Not happy? Return it within 7 days'],
-        ['icon' => 'support', 'title' => 'Friendly support', 'text' => config('shop.contact.phone')],
+        ['icon' => 'support', 'title' => 'Friendly support', 'text' => config('shop.contact.phone') ?: 'Quick replies, every day'],
     ];
 @endphp
 

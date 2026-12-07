@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Enums\StoreTheme;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\StoreSettingsRequest;
+use App\Services\Admin\DomainService;
 use App\Services\Admin\StoreSettingsService;
 use App\Tenancy\CurrentStore;
 use Illuminate\Http\RedirectResponse;
@@ -12,7 +13,7 @@ use Illuminate\View\View;
 
 class StoreSettingsController extends Controller
 {
-    public function __construct(private StoreSettingsService $settings, private CurrentStore $store) {}
+    public function __construct(private StoreSettingsService $settings, private CurrentStore $store, private DomainService $domains) {}
 
     public function edit(): View
     {
@@ -22,6 +23,7 @@ class StoreSettingsController extends Controller
             'store' => $store,
             'theme' => $this->settings->theme($store),
             'themes' => StoreTheme::cases(),
+            'domain' => $this->domains->details(),
         ]);
     }
 

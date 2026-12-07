@@ -79,6 +79,19 @@
                 <p class="text-xs text-muted">Adds days from the trial end (or from today if it already ended) and opens the store.</p>
             </x-card>
 
+            @if ($store->custom_domain && ! $store->domain_verified_at)
+                <x-card class="space-y-3">
+                    <p class="font-semibold">Own domain</p>
+                    <p class="text-sm text-muted"><span class="font-medium text-ink">{{ $store->custom_domain }}</span> is waiting for DNS
+                        (last checked {{ $store->domain_checked_at?->diffForHumans() ?? 'never' }}).</p>
+                    <form method="POST" action="{{ route('super.stores.connect-domain', $store) }}">
+                        @csrf
+                        <x-button type="submit" variant="secondary" class="w-full">Mark connected</x-button>
+                    </form>
+                    <p class="text-xs text-muted">Skips the DNS check. Use it locally (with an /etc/hosts entry) or when you know the domain points here.</p>
+                </x-card>
+            @endif
+
             <x-card class="space-y-4">
                 <p class="font-semibold">Store status</p>
                 @if ($store->status === StoreStatus::Suspended)

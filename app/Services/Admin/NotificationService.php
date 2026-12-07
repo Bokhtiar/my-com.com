@@ -37,6 +37,7 @@ class NotificationService
             isset($data['order_id']) => route('admin.orders.show', $data['order_id']),
             isset($data['product_id']) => route('admin.stock.show', $data['product_id']),
             ($data['type'] ?? null) === 'billing' => route('admin.billing.index'),
+            ($data['type'] ?? null) === 'domain' => route('admin.settings.edit').'#domain',
             default => route('admin.dashboard'),
         };
     }

@@ -90,4 +90,69 @@
             <x-button type="submit">Save settings</x-button>
         </div>
     </form>
+
+    {{-- Own domain (separate forms, outside the settings form) --}}
+    <x-card id="domain" class="mt-6 max-w-3xl scroll-mt-24 space-y-5">
+        <div class="flex flex-wrap items-start gap-2">
+            <div class="flex-1">
+                <p class="font-semibold">Own domain</p>
+                <p class="mt-1 text-sm text-muted">Open your shop on a domain you bought, like <span class="font-medium">yourshop.com</span>.</p>
+            </div>
+            @if ($store->hasDomain())
+                <x-badge variant="success">Connected</x-badge>
+            @elseif ($store->custom_domain)
+                <x-badge variant="warning">Waiting for DNS</x-badge>
+            @endif
+        </div>
+
+        @if (! $domain['allowed'])
+            <div class="rounded-xl bg-canvas p-4 text-sm">
+                Your {{ $store->plan?->name }} plan does not include an own domain.
+                <a href="{{ route('admin.billing.index') }}" class="font-medium text-primary-700 hover:underline">See plans</a>
+            </div>
+        @elseif ($store->hasDomain())
+            <p class="text-sm">
+                <a href="{{ $store->url() }}" target="_blank" class="font-medium text-primary-700 hover:underline">{{ $store->custom_domain }}</a>
+                opens your shop. Visitors to {{ $store->subdomainHost() }} are sent there.
+            </p>
+            <x-delete-button :action="route('admin.domain.destroy')" label="Remove domain" message="Remove this domain? Your shop goes back to its {{ config('lavirax.name') }} address." />
+        @elseif ($store->custom_domain)
+            <div class="space-y-3 text-sm">
+                <p>Add these records where you bought <span class="font-medium">{{ $store->custom_domain }}</span> (DNS settings), then press <strong>Check now</strong>.</p>
+                <div class="overflow-x-auto rounded-xl border border-line/70">
+                    <table class="w-full text-left">
+                        <thead class="bg-canvas text-xs text-muted uppercase"><tr><th class="px-4 py-2">Type</th><th class="px-4 py-2">Name</th><th class="px-4 py-2">Value</th></tr></thead>
+                        <tbody class="divide-y divide-line/60 font-mono text-xs">
+                            <tr><td class="px-4 py-2.5">TXT</td><td class="px-4 py-2.5">{{ $domain['recordName'] }}</td><td class="px-4 py-2.5 break-all">{{ $domain['recordValue'] }}</td></tr>
+                            <tr><td class="px-4 py-2.5">CNAME</td><td class="px-4 py-2.5">www.{{ $store->custom_domain }}</td><td class="px-4 py-2.5">{{ $domain['target'] }}</td></tr>
+                            @if ($domain['serverIp'])
+                                <tr><td class="px-4 py-2.5">A</td><td class="px-4 py-2.5">{{ $store->custom_domain }}</td><td class="px-4 py-2.5">{{ $domain['serverIp'] }}</td></tr>
+                            @endif
+                        </tbody>
+                    </table>
+                </div>
+                <p class="text-xs text-muted">
+                    DNS changes can take a few hours. We check every 10 minutes and tell you when it works.
+                    @if ($store->domain_checked_at) Last checked {{ $store->domain_checked_at->diffForHumans() }}. @endif
+                </p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+                <form method="POST" action="{{ route('admin.domain.check') }}">
+                    @csrf
+                    <x-button type="submit" size="sm">Check now</x-button>
+                </form>
+                <x-delete-button :action="route('admin.domain.destroy')" label="Remove" message="Remove this domain?" />
+            </div>
+        @endif
+
+        @if ($domain['allowed'] && ! $store->hasDomain())
+            <form method="POST" action="{{ route('admin.domain.store') }}" class="flex flex-col gap-2 sm:flex-row sm:items-start">
+                @csrf
+                <div class="flex-1">
+                    <x-input name="domain" :value="$store->custom_domain" placeholder="yourshop.com" aria-label="Domain" />
+                </div>
+                <x-button type="submit" :variant="$store->custom_domain ? 'outline' : 'primary'">{{ $store->custom_domain ? 'Change' : 'Add domain' }}</x-button>
+            </form>
+        @endif
+    </x-card>
 @endsection

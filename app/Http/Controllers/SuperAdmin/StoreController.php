@@ -47,6 +47,13 @@ class StoreController extends Controller
         return back()->with('success', "Trial extended until {$store->trial_ends_at->format('d M Y')}.");
     }
 
+    public function connectDomain(Store $store): RedirectResponse
+    {
+        $this->stores->markDomainConnected($store);
+
+        return back()->with('success', "{$store->custom_domain} is connected to {$store->name}.");
+    }
+
     public function loginAsOwner(Store $store): RedirectResponse
     {
         return redirect()->away($this->stores->loginAsOwner($store));

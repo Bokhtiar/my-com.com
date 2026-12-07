@@ -45,6 +45,7 @@ docker compose exec app php artisan migrate:fresh --seed
 | `DELIVERY_INSIDE_DHAKA`, `DELIVERY_OUTSIDE_DHAKA` | 60, 120 | Notun dokaner default delivery charge (৳) |
 | `SHOP_PHONE`, `SHOP_EMAIL`, `SHOP_ADDRESS`, `SHOP_FACEBOOK`… | khali | Prothom dokaner jonno shudhu; khali thakle shop-e dekhay na |
 | `LAVIRAX_BKASH`, `LAVIRAX_NAGAD`, `LAVIRAX_BANK` | placeholder | Plan-er taka kothay pathabe (invoice-e dekhay) |
+| `LAVIRAX_SERVER_IP` | khali | Nijer domain-er A record-e ei IP dite hoy (settings-e dekhay) |
 
 Dokaner nijer info (nam, logo, phone, delivery charge, color) `.env`-e na, admin → **Settings**-e (niche dekhun).
 
@@ -150,6 +151,24 @@ Lavirax-er nijer team-er jonno. Alada table (`platform_admins`) ar guard (`super
   Admin panel-e owner upore banner dekhe (shesh howar 3 din age, payment due, suspended). Scheduler local-e: `docker compose exec app php artisan schedule:work` (Step 9-e docker service hobe).
 - **Code:** `app/Services/Admin/{BillingService,PlanLimitService}.php`, `app/Services/SuperAdmin/{InvoiceService,PlanService}.php`, `app/Services/Platform/BillingCycleService.php`, `routes/console.php`
 
+## Nijer domain (rahimshop.com)
+
+Admin → **Settings** → **Own domain** (shudhu owner; trial-e ar je plan-e "own domain" ache):
+
+1. Domain likhe **Add domain** (`https://www.RahimShop.com/` likhleo `rahimshop.com` hishebe save hoy).
+2. Page-e DNS record dekhay. Owner ta domain kinechhe jekhane (Namecheap, GoDaddy…) sekhane boshay:
+   - `TXT _lavirax.rahimshop.com = lavirax-verify=<token>`: domain tar, eta proman kore
+   - `CNAME www → rahim-fashion.lavirax.com` (ar `LAVIRAX_SERVER_IP` dile `A` record)
+3. **Check now** chaple, ba protita 10 minute-e `lavirax:check-domains` TXT record khoje. Pele domain "Connected" hoy, ar owner bell ar email-e jane.
+
+Connected howar por:
+- Shop `rahimshop.com` ar `www.rahimshop.com` dui-tei khole.
+- Subdomain-er shop page 301 redirect kore domain-e jay; admin panel dui jaygay-i kaj kore.
+- **Remove** dile shop abar subdomain-e fire ashe.
+- Je plan-e own domain nai shei plan-e gele (invoice paid hole) domain nijei khule jay, ar owner-ke bole deya hoy.
+
+**Local-e test:** DNS check kaj korbe na. Super admin → store page → **Mark connected**, ar `/etc/hosts`-e `127.0.0.1 rahimshop.test www.rahimshop.test` add korte hobe. Tarpor http://rahimshop.test:8001 khole. Kaj sheshe domain Remove korun, noile subdomain-er shop domain-e redirect korbe.
+
 ## Store settings
 
 Admin → **Settings** (shudhu owner):
@@ -207,7 +226,8 @@ docker compose exec app ./vendor/bin/pint     # code style
 
 ## Pore ja add kora jay
 
-- SaaS-er baki step: custom domain connect, customer account, S3.
+- SaaS-er baki step: customer account, S3.
+- Live-e nijer domain-er HTTPS: Caddy-r "on-demand TLS" (domain connected kina `/` route diye jiggesh kore) ba Cloudflare for SaaS.
 - Plan-er online payment (bKash API): ekhon owner nijei TrxID dey ar super admin hate check kore.
 - bKash / SSLCommerz: `PlaceOrderRequest::PAYMENT_METHODS`-e method add kore `CheckoutService::placeOrder()`-e payment step.
 - Live server-e `php artisan serve`-er bodole nginx/PHP-FPM, `APP_ENV=production`, `APP_DEBUG=false`.

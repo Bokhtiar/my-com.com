@@ -13,6 +13,9 @@ return [
     'scheme' => $appUrl['scheme'] ?? 'http',
     'port' => $appUrl['port'] ?? null,
 
+    // Server IP for an own domain's A record (shown in store settings). Empty locally
+    'server_ip' => env('LAVIRAX_SERVER_IP'),
+
     // Days a new store can use everything before a plan is needed
     'trial_days' => 14,
 

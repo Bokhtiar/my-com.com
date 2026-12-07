@@ -102,7 +102,7 @@
                                         'bg-primary-50 text-primary-600' => ($notification->data['type'] ?? '') === 'new_order',
                                         'bg-amber-50 text-amber-600' => ($notification->data['type'] ?? '') !== 'new_order',
                                     ])>
-                                        <x-icon :name="match ($notification->data['type'] ?? '') { 'new_order' => 'receipt', 'billing' => 'tag', default => 'layers' }" class="size-4" />
+                                        <x-icon :name="match ($notification->data['type'] ?? '') { 'new_order' => 'receipt', 'billing' => 'tag', 'domain' => 'home', default => 'layers' }" class="size-4" />
                                     </span>
                                     <span class="min-w-0">
                                         <span class="block truncate text-sm font-medium">{{ $notification->data['title'] ?? 'Notification' }}</span>

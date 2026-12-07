@@ -5,6 +5,7 @@ use App\Http\Controllers\Admin\BannerController;
 use App\Http\Controllers\Admin\BillingController;
 use App\Http\Controllers\Admin\CategoryController;
 use App\Http\Controllers\Admin\DashboardController;
+use App\Http\Controllers\Admin\DomainController;
 use App\Http\Controllers\Admin\InvitationController;
 use App\Http\Controllers\Admin\NotificationController;
 use App\Http\Controllers\Admin\OnboardingController;
@@ -82,6 +83,11 @@ Route::middleware(['auth:admin', 'store.member'])->group(function () {
     Route::middleware('can:settings')->group(function () {
         Route::get('settings', [StoreSettingsController::class, 'edit'])->name('settings.edit');
         Route::put('settings', [StoreSettingsController::class, 'update'])->name('settings.update');
+
+        // Own domain (rahimshop.com)
+        Route::post('settings/domain', [DomainController::class, 'store'])->name('domain.store');
+        Route::post('settings/domain/check', [DomainController::class, 'check'])->middleware('throttle:6,1')->name('domain.check');
+        Route::delete('settings/domain', [DomainController::class, 'destroy'])->name('domain.destroy');
 
         // First-time setup wizard
         Route::get('welcome/{step?}', [OnboardingController::class, 'show'])->whereNumber('step')->name('onboarding.show');

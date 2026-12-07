@@ -68,6 +68,17 @@ class StoreService
         $this->audit->log('store.activated', $store, ['status' => $status->value]);
     }
 
+    /** For local testing or when DNS checks fail but the domain is known to point here */
+    public function markDomainConnected(Store $store): void
+    {
+        if (! $store->custom_domain) {
+            throw new ServiceException('This store has not added a domain.');
+        }
+
+        $store->update(['domain_verified_at' => now(), 'domain_checked_at' => now()]);
+        $this->audit->log('store.domain_connected', $store, ['domain' => $store->custom_domain]);
+    }
+
     /** Adds days to the trial (from today if it already ended) and opens the store again */
     public function extendTrial(Store $store, int $days): void
     {

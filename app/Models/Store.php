@@ -12,7 +12,7 @@ use Illuminate\Support\Carbon;
 
 class Store extends Model
 {
-    protected $fillable = ['name', 'subdomain', 'custom_domain', 'domain_verified_at', 'status', 'trial_ends_at', 'plan_id', 'plan_ends_at', 'settings'];
+    protected $fillable = ['name', 'subdomain', 'custom_domain', 'domain_token', 'domain_verified_at', 'domain_checked_at', 'status', 'trial_ends_at', 'plan_id', 'plan_ends_at', 'settings'];
 
     protected function casts(): array
     {
@@ -21,6 +21,7 @@ class Store extends Model
             'trial_ends_at' => 'datetime',
             'plan_ends_at' => 'datetime',
             'domain_verified_at' => 'datetime',
+            'domain_checked_at' => 'datetime',
             'settings' => 'array',
         ];
     }
@@ -72,12 +73,21 @@ class Store extends Model
         return data_get($this->settings, $key, $default);
     }
 
+    /** Own domain, connected and checked */
+    public function hasDomain(): bool
+    {
+        return $this->custom_domain !== null && $this->domain_verified_at !== null;
+    }
+
+    public function subdomainHost(): string
+    {
+        return $this->subdomain.'.'.config('lavirax.domain');
+    }
+
     /** Store home page: own domain once it is verified, otherwise the subdomain */
     public function url(string $path = ''): string
     {
-        $host = $this->custom_domain && $this->domain_verified_at
-            ? $this->custom_domain
-            : $this->subdomain.'.'.config('lavirax.domain');
+        $host = $this->hasDomain() ? $this->custom_domain : $this->subdomainHost();
         $port = config('lavirax.port') ? ':'.config('lavirax.port') : '';
 
         return config('lavirax.scheme').'://'.$host.$port.'/'.ltrim($path, '/');

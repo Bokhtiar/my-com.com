@@ -37,6 +37,13 @@ class ResolveStore
             return response()->view('errors.store-suspended', [], 503);
         }
 
+        // Once the own domain is connected, shop pages on the subdomain move there (good for Google).
+        // The admin panel keeps working on both, so a login on either address is not lost.
+        if ($store->hasDomain() && $request->isMethodSafe() && ! $request->is('admin', 'admin/*')
+            && strcasecmp($request->getHost(), $store->subdomainHost()) === 0) {
+            return redirect()->away($store->url($request->getRequestUri()), 301);
+        }
+
         return $next($request);
     }
 }

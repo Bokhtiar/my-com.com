@@ -29,6 +29,7 @@ Route::middleware('auth:super')->group(function () {
     Route::post('stores/{store}/suspend', [StoreController::class, 'suspend'])->name('stores.suspend');
     Route::post('stores/{store}/activate', [StoreController::class, 'activate'])->name('stores.activate');
     Route::post('stores/{store}/extend-trial', [StoreController::class, 'extendTrial'])->name('stores.extend-trial');
+    Route::post('stores/{store}/connect-domain', [StoreController::class, 'connectDomain'])->name('stores.connect-domain');
     Route::post('stores/{store}/login-as-owner', [StoreController::class, 'loginAsOwner'])->name('stores.login-as-owner');
 
     // Plan payments sent by store owners (bKash/Nagad/bank), checked by hand

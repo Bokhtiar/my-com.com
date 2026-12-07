@@ -58,7 +58,9 @@ class InvoiceService
             throw new ServiceException("Invoice {$invoice->number} is already {$invoice->status->label()}.");
         }
 
-        DB::transaction(function () use ($invoice) {
+        $dropped = null;
+
+        DB::transaction(function () use ($invoice, &$dropped) {
             $store = $invoice->store()->lockForUpdate()->first();
             $start = $store->plan_id && $store->plan_ends_at?->isFuture() ? $store->plan_ends_at : now();
             $end = $start->copy()->addMonthsNoOverflow($invoice->months);
@@ -72,12 +74,19 @@ class InvoiceService
             ]);
             $store->update(['plan_id' => $invoice->plan_id, 'plan_ends_at' => $end, 'status' => StoreStatus::Active]);
 
+            // A plan without own domains: the shop goes back to its subdomain
+            if ($store->custom_domain && ! $invoice->plan->custom_domain) {
+                $dropped = $store->custom_domain;
+                $store->update(['custom_domain' => null, 'domain_token' => null, 'domain_verified_at' => null, 'domain_checked_at' => null]);
+            }
+
             $this->audit->log('invoice.paid', $store, ['invoice' => $invoice->number, 'amount' => (float) $invoice->amount]);
         });
 
         $store = $invoice->store->fresh();
         Notification::send($store->owners, new BillingNotification($store, 'Payment received',
-            "Thank you! {$invoice->plan->name} plan is active until {$store->plan_ends_at->format('d M Y')}."));
+            "Thank you! {$invoice->plan->name} plan is active until {$store->plan_ends_at->format('d M Y')}."
+            .($dropped ? " {$dropped} was disconnected because this plan does not include an own domain." : '')));
     }
 
     public function reject(Invoice $invoice, string $note): void

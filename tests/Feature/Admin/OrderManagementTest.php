@@ -4,10 +4,10 @@ namespace Tests\Feature\Admin;
 
 use App\Enums\OrderStatus;
 use App\Enums\StockLogType;
-use App\Models\Admin;
 use App\Models\Category;
 use App\Models\Order;
 use App\Models\Product;
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -15,14 +15,14 @@ class OrderManagementTest extends TestCase
 {
     use RefreshDatabase;
 
-    private Admin $admin;
+    private User $admin;
 
     private Product $mug;
 
     protected function setUp(): void
     {
         parent::setUp();
-        $this->admin = Admin::create(['name' => 'Boss', 'email' => 'a@test.com', 'password' => 'x']);
+        $this->admin = $this->storeUser(['name' => 'Boss', 'email' => 'a@test.com', 'password' => 'x']);
         $category = Category::create(['name' => 'Shop', 'slug' => 'shop']);
         $this->mug = Product::create(['category_id' => $category->id, 'name' => 'Coffee Mug', 'slug' => 'mug', 'price' => 300, 'stock' => 10, 'low_stock_threshold' => 0]);
     }
@@ -104,7 +104,7 @@ class OrderManagementTest extends TestCase
         $log = $this->mug->stockLogs()->first();
         $this->assertSame(StockLogType::OrderCancel, $log->type);
         $this->assertSame(3, $log->quantity);
-        $this->assertSame($this->admin->id, $log->admin_id);
+        $this->assertSame($this->admin->id, $log->user_id);
 
         $this->setStatus($order, 'confirmed')->assertSessionHas('success');   // reopen
         $this->assertSame(7, $this->mug->fresh()->stock);
@@ -151,7 +151,7 @@ class OrderManagementTest extends TestCase
 
         $this->assertSame(0, $this->admin->unreadNotifications()->count());
 
-        $other = Admin::create(['name' => 'B', 'email' => 'b@test.com', 'password' => 'x']);
+        $other = $this->storeUser(['name' => 'B', 'email' => 'b@test.com', 'password' => 'x']);
         $this->actingAs($other, 'admin')->get(route('admin.notifications.open', $notification->id))->assertNotFound();
     }
 }

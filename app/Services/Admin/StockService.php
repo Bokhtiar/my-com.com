@@ -4,9 +4,9 @@ namespace App\Services\Admin;
 
 use App\Enums\StockLogType;
 use App\Exceptions\ServiceException;
-use App\Models\Admin;
 use App\Models\Order;
 use App\Models\Product;
+use App\Models\User;
 use App\Notifications\Admin\LowStockNotification;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\DB;
@@ -25,7 +25,7 @@ class StockService
         int $change,
         StockLogType $type,
         ?string $note = null,
-        ?Admin $admin = null,
+        ?User $admin = null,
         ?Order $order = null,
     ): Product {
         if ($change === 0) {
@@ -47,7 +47,7 @@ class StockService
             $locked->update(['stock' => $after]);
 
             $locked->stockLogs()->create([
-                'admin_id' => $admin?->id,
+                'user_id' => $admin?->id,
                 'order_id' => $order?->id,
                 'type' => $type,
                 'quantity' => $change,
@@ -57,7 +57,7 @@ class StockService
 
             // Tell admins once, when stock first drops to/below the limit
             if ($before > $locked->low_stock_threshold && $after <= $locked->low_stock_threshold) {
-                DB::afterCommit(fn () => Notification::send(Admin::all(), new LowStockNotification($locked)));
+                DB::afterCommit(fn () => Notification::send($locked->store->users, new LowStockNotification($locked)));
             }
 
             $product->setRawAttributes($locked->getAttributes(), true);
@@ -96,11 +96,11 @@ class StockService
 
     public function history(Product $product): LengthAwarePaginator
     {
-        return $product->stockLogs()->with(['admin:id,name', 'order:id,order_number'])->paginate(25);
+        return $product->stockLogs()->with(['user:id,name', 'order:id,order_number'])->paginate(25);
     }
 
     /** Manual change from the stock page: "add" or "remove" a quantity */
-    public function manualAdjust(Product $product, string $direction, int $quantity, ?string $note, Admin $admin): Product
+    public function manualAdjust(Product $product, string $direction, int $quantity, ?string $note, User $admin): Product
     {
         $add = $direction === 'add';
 

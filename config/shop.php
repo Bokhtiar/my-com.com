@@ -1,7 +1,11 @@
 <?php
 
 return [
-    'name' => env('APP_NAME', 'My Ecom'),
+    // Replaced by the current store's name on store pages (ResolveStore)
+    'name' => env('PLATFORM_NAME', 'Lavirax'),
+
+    // Short line about the shop (footer, meta description)
+    'tagline' => 'Quality products, fair prices, delivered to your door across Bangladesh.',
 
     'currency_symbol' => '৳',
 
@@ -11,15 +15,17 @@ return [
         'outside_dhaka' => (int) env('DELIVERY_OUTSIDE_DHAKA', 120),
     ],
 
+    // Empty = not shown. Each store fills its own in Admin → Settings
     'contact' => [
-        'phone' => env('SHOP_PHONE', '+880 1700-000000'),
-        'email' => env('SHOP_EMAIL', 'support@myecom.test'),
-        'address' => env('SHOP_ADDRESS', 'Dhaka, Bangladesh'),
+        'phone' => env('SHOP_PHONE'),
+        'email' => env('SHOP_EMAIL'),
+        'address' => env('SHOP_ADDRESS'),
     ],
 
+    // Empty = link hidden in the footer
     'social' => [
-        'facebook' => env('SHOP_FACEBOOK', '#'),
-        'instagram' => env('SHOP_INSTAGRAM', '#'),
-        'youtube' => env('SHOP_YOUTUBE', '#'),
+        'facebook' => env('SHOP_FACEBOOK'),
+        'instagram' => env('SHOP_INSTAGRAM'),
+        'youtube' => env('SHOP_YOUTUBE'),
     ],
 ];

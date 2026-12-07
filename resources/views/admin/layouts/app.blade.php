@@ -1,13 +1,17 @@
 @php
-    // Links whose route does not exist yet render as "#" (built in later steps)
+    // "can" = permission needed to see the link (App\Enums\Permission, by role)
     $nav = [
-        ['label' => 'Dashboard', 'icon' => 'chart', 'route' => 'admin.dashboard', 'match' => 'admin.dashboard'],
-        ['label' => 'Orders', 'icon' => 'receipt', 'route' => 'admin.orders.index', 'match' => 'admin.orders.*'],
-        ['label' => 'Products', 'icon' => 'box', 'route' => 'admin.products.index', 'match' => 'admin.products.*'],
-        ['label' => 'Categories', 'icon' => 'grid', 'route' => 'admin.categories.index', 'match' => 'admin.categories.*'],
-        ['label' => 'Stock', 'icon' => 'layers', 'route' => 'admin.stock.index', 'match' => 'admin.stock.*'],
-        ['label' => 'Banners', 'icon' => 'image', 'route' => 'admin.banners.index', 'match' => 'admin.banners.*'],
+        ['label' => 'Dashboard', 'icon' => 'chart', 'route' => 'admin.dashboard', 'match' => 'admin.dashboard', 'can' => 'reports'],
+        ['label' => 'Orders', 'icon' => 'receipt', 'route' => 'admin.orders.index', 'match' => 'admin.orders.*', 'can' => 'orders'],
+        ['label' => 'Products', 'icon' => 'box', 'route' => 'admin.products.index', 'match' => 'admin.products.*', 'can' => 'catalog'],
+        ['label' => 'Categories', 'icon' => 'grid', 'route' => 'admin.categories.index', 'match' => 'admin.categories.*', 'can' => 'catalog'],
+        ['label' => 'Stock', 'icon' => 'layers', 'route' => 'admin.stock.index', 'match' => 'admin.stock.*', 'can' => 'stock'],
+        ['label' => 'Banners', 'icon' => 'image', 'route' => 'admin.banners.index', 'match' => 'admin.banners.*', 'can' => 'catalog'],
+        ['label' => 'Staff', 'icon' => 'users', 'route' => 'admin.staff.index', 'match' => 'admin.staff.*', 'can' => 'staff'],
+        ['label' => 'Settings', 'icon' => 'settings', 'route' => 'admin.settings.edit', 'match' => 'admin.settings.*', 'can' => 'settings'],
+        ['label' => 'Billing', 'icon' => 'tag', 'route' => 'admin.billing.index', 'match' => 'admin.billing.*', 'can' => 'billing'],
     ];
+    $role = auth('admin')->user()?->roleIn($currentStore);
 @endphp
 <!DOCTYPE html>
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
@@ -32,13 +36,14 @@
     <aside class="fixed inset-y-0 left-0 z-50 flex w-64 -translate-x-full flex-col border-r border-line/70 bg-surface transition-transform lg:translate-x-0"
         :class="sidebar && 'translate-x-0'">
         <div class="flex h-16 items-center gap-2 px-6 text-lg font-extrabold">
-            <span class="flex size-8 items-center justify-center rounded-lg bg-primary-600 text-sm text-white">{{ mb_substr(config('shop.name'), 0, 1) }}</span>
+            <x-store-logo class="size-8 rounded-lg text-sm" />
             {{ config('shop.name') }}
         </div>
         <nav class="flex-1 space-y-1 px-3 py-4">
             @foreach ($nav as $item)
+                @continue(Gate::denies($item['can']))
                 @php $active = request()->routeIs($item['match']); @endphp
-                <a href="{{ Route::has($item['route']) ? route($item['route']) : '#' }}"
+                <a href="{{ route($item['route']) }}"
                     @class([
                         'flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition',
                         'bg-primary-50 text-primary-700' => $active,
@@ -52,9 +57,12 @@
                 </a>
             @endforeach
         </nav>
-        <div class="border-t border-line/70 p-3">
+        <div class="space-y-1 border-t border-line/70 p-3">
             <a href="{{ route('home') }}" target="_blank" class="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-muted hover:bg-canvas hover:text-ink">
                 <x-icon name="home" /> View store
+            </a>
+            <a href="{{ route('platform.stores.index') }}" class="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-muted hover:bg-canvas hover:text-ink">
+                <x-icon name="grid" /> My stores · {{ config('lavirax.name') }}
             </a>
         </div>
     </aside>
@@ -94,7 +102,7 @@
                                         'bg-primary-50 text-primary-600' => ($notification->data['type'] ?? '') === 'new_order',
                                         'bg-amber-50 text-amber-600' => ($notification->data['type'] ?? '') !== 'new_order',
                                     ])>
-                                        <x-icon :name="($notification->data['type'] ?? '') === 'new_order' ? 'receipt' : 'layers'" class="size-4" />
+                                        <x-icon :name="match ($notification->data['type'] ?? '') { 'new_order' => 'receipt', 'billing' => 'tag', 'domain' => 'home', default => 'layers' }" class="size-4" />
                                     </span>
                                     <span class="min-w-0">
                                         <span class="block truncate text-sm font-medium">{{ $notification->data['title'] ?? 'Notification' }}</span>
@@ -109,7 +117,13 @@
                 </div>
 
                 @auth('admin')
-                    <span class="hidden text-sm font-medium sm:block">{{ auth('admin')->user()->name }}</span>
+                    <a href="{{ route('admin.profile.edit') }}" class="flex items-center gap-2 rounded-full py-1.5 pr-3 pl-1.5 hover:bg-primary-50" title="My profile">
+                        <span class="flex size-8 items-center justify-center rounded-full bg-primary-100 text-sm font-bold text-primary-700">{{ mb_strtoupper(mb_substr(auth('admin')->user()->name, 0, 1)) }}</span>
+                        <span class="hidden text-left leading-tight sm:block">
+                            <span class="block text-sm font-medium">{{ auth('admin')->user()->name }}</span>
+                            @if ($role)<span class="block text-[11px] text-muted">{{ $role->label() }}</span>@endif
+                        </span>
+                    </a>
                     @if (Route::has('admin.logout'))
                         <form method="POST" action="{{ route('admin.logout') }}">
                             @csrf
@@ -121,6 +135,32 @@
                 @endauth
             </div>
         </header>
+
+        @if (session('support_viewer'))
+            <div class="flex items-center gap-2 bg-ink px-4 py-2 text-sm text-white sm:px-6">
+                <x-icon name="shield" class="size-4 shrink-0" />
+                {{ config('lavirax.name') }} support ({{ session('support_viewer') }}) is viewing this store as {{ auth('admin')->user()->name }}. Every action is real.
+            </div>
+        @endif
+
+        {{-- Plan reminder, for people who can pay (owners) --}}
+        @if ($currentStore && Gate::allows('billing') && ! request()->routeIs('admin.billing.*'))
+            @php
+                $until = $currentStore->paidUntil();
+                $daysLeft = $until ? (int) ceil(now()->diffInDays($until, false)) : null;
+                $billingNotice = match (true) {
+                    $currentStore->status === \App\Enums\StoreStatus::Suspended => ['bg-red-600 text-white', 'Your shop is closed to customers because the plan is not paid.'],
+                    $currentStore->status === \App\Enums\StoreStatus::PastDue => ['bg-amber-500 text-white', 'Payment due: your shop closes on '.$until?->copy()->addDays(config('lavirax.grace_days'))->format('d M').' if no plan is paid.'],
+                    $daysLeft !== null && $daysLeft <= 3 => ['bg-amber-50 text-amber-900', ($currentStore->status === \App\Enums\StoreStatus::Trial ? 'Free trial' : 'Your plan').' ends '.($daysLeft < 1 ? 'today' : 'in '.$daysLeft.' '.Str::plural('day', $daysLeft)).'.'],
+                    default => null,
+                };
+            @endphp
+            @if ($billingNotice)
+                <a href="{{ route('admin.billing.index') }}" class="flex items-center gap-2 px-4 py-2 text-sm font-medium sm:px-6 {{ $billingNotice[0] }}">
+                    {{ $billingNotice[1] }} <span class="underline">Choose a plan</span>
+                </a>
+            @endif
+        @endif
 
         <main class="p-4 sm:p-6 lg:p-8">
             @yield('content')

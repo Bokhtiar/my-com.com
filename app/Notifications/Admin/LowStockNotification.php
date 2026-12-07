@@ -21,6 +21,7 @@ class LowStockNotification extends Notification
             'title' => 'Low stock: '.$this->product->name,
             'message' => $this->product->stock.' left (limit '.$this->product->low_stock_threshold.')',
             'product_id' => $this->product->id,
+            'store_id' => $this->product->store_id,
         ];
     }
 }

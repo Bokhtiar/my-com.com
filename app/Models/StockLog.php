@@ -3,12 +3,15 @@
 namespace App\Models;
 
 use App\Enums\StockLogType;
+use App\Models\Concerns\BelongsToStore;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class StockLog extends Model
 {
-    protected $fillable = ['product_id', 'admin_id', 'order_id', 'type', 'quantity', 'stock_after', 'note'];
+    use BelongsToStore;
+
+    protected $fillable = ['product_id', 'user_id', 'order_id', 'type', 'quantity', 'stock_after', 'note'];
 
     protected function casts(): array
     {
@@ -24,9 +27,9 @@ class StockLog extends Model
         return $this->belongsTo(Product::class);
     }
 
-    public function admin(): BelongsTo
+    public function user(): BelongsTo
     {
-        return $this->belongsTo(Admin::class);
+        return $this->belongsTo(User::class);
     }
 
     public function order(): BelongsTo

@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Customer\AccountController;
 use App\Http\Controllers\Customer\CartController;
 use App\Http\Controllers\Customer\CheckoutController;
 use App\Http\Controllers\Customer\HomeController;
@@ -8,7 +9,8 @@ use App\Http\Controllers\Customer\ProductController;
 use Illuminate\Support\Facades\Route;
 
 /*
-| Store routes (no login needed — guest checkout).
+| Shop routes (no login needed — guest checkout).
+| Loaded in bootstrap/app.php with middleware "web" + "store" (current store from the domain).
 */
 
 Route::get('/', [HomeController::class, 'index'])->name('home');
@@ -27,6 +29,23 @@ Route::post('checkout/details', [CheckoutController::class, 'saveDetails'])->nam
 Route::get('checkout/confirm', [CheckoutController::class, 'confirm'])->name('checkout.confirm');
 Route::post('checkout', [CheckoutController::class, 'store'])->middleware('throttle:10,1')->name('checkout.store');
 Route::get('order/{order:order_number}/complete', [CheckoutController::class, 'complete'])->name('checkout.complete');
+
+// Customer account (optional; guests can still order)
+Route::prefix('account')->name('account.')->group(function () {
+    Route::middleware('guest:customer')->group(function () {
+        Route::get('login', [AccountController::class, 'login'])->name('login');
+        Route::post('login', [AccountController::class, 'authenticate'])->middleware('throttle:10,1')->name('login.store');
+        Route::get('register', [AccountController::class, 'register'])->name('register');
+        Route::post('register', [AccountController::class, 'store'])->middleware('throttle:5,1')->name('register.store');
+    });
+
+    Route::middleware('auth:customer')->group(function () {
+        Route::get('/', [AccountController::class, 'index'])->name('index');
+        Route::put('/', [AccountController::class, 'update'])->name('update');
+        Route::get('orders/{order:order_number}', [AccountController::class, 'order'])->name('orders.show');
+        Route::post('logout', [AccountController::class, 'logout'])->name('logout');
+    });
+});
 
 Route::post('newsletter', [NewsletterController::class, 'store'])
     ->middleware('throttle:5,1')

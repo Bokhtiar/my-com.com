@@ -4,9 +4,9 @@ namespace Tests\Feature\Admin;
 
 use App\Enums\OfferTag;
 use App\Enums\StockLogType;
-use App\Models\Admin;
 use App\Models\Category;
 use App\Models\Product;
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
@@ -16,7 +16,7 @@ class ProductTest extends TestCase
 {
     use RefreshDatabase;
 
-    private Admin $admin;
+    private User $admin;
 
     private Category $category;
 
@@ -24,7 +24,7 @@ class ProductTest extends TestCase
     {
         parent::setUp();
         Storage::fake('public');
-        $this->admin = Admin::create(['name' => 'A', 'email' => 'a@test.com', 'password' => 'x']);
+        $this->admin = $this->storeUser(['name' => 'A', 'email' => 'a@test.com', 'password' => 'x']);
         $this->category = Category::create(['name' => 'Men', 'slug' => 'men']);
         $this->actingAs($this->admin, 'admin');
     }

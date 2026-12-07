@@ -4,11 +4,11 @@ namespace Tests\Feature\Customer;
 
 use App\Enums\OrderStatus;
 use App\Enums\StockLogType;
-use App\Models\Admin;
 use App\Models\Cart;
 use App\Models\Category;
 use App\Models\Order;
 use App\Models\Product;
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -16,7 +16,7 @@ class CheckoutTest extends TestCase
 {
     use RefreshDatabase;
 
-    private Admin $admin;
+    private User $admin;
 
     private Product $shirt;
 
@@ -25,9 +25,9 @@ class CheckoutTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        config(['shop.delivery_charge' => ['inside_dhaka' => 60, 'outside_dhaka' => 120]]);
+        $this->store->update(['settings' => ['delivery_inside_dhaka' => 60, 'delivery_outside_dhaka' => 120]]);
 
-        $this->admin = Admin::create(['name' => 'A', 'email' => 'a@test.com', 'password' => 'x']);
+        $this->admin = $this->storeUser(['name' => 'A', 'email' => 'a@test.com', 'password' => 'x']);
         $category = Category::create(['name' => 'Shop', 'slug' => 'shop']);
         $this->shirt = Product::create([
             'category_id' => $category->id, 'name' => 'Polo Shirt', 'slug' => 'polo', 'price' => 1000, 'discount_price' => 800,

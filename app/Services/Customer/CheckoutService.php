@@ -6,7 +6,6 @@ use App\Enums\DeliveryZone;
 use App\Enums\OrderStatus;
 use App\Enums\StockLogType;
 use App\Exceptions\ServiceException;
-use App\Models\Admin;
 use App\Models\Order;
 use App\Models\Product;
 use App\Notifications\Admin\NewOrderNotification;
@@ -28,6 +27,7 @@ class CheckoutService
     public function __construct(
         private CartService $cart,
         private StockService $stock,
+        private OrderSmsService $sms,
     ) {}
 
     /** Step 1 data: items, totals and saved details for the form */
@@ -39,7 +39,7 @@ class CheckoutService
             'lines' => $lines,
             'subtotal' => $this->cart->subtotal($lines),
             'charges' => $this->deliveryCharges(),
-            'details' => $this->details() ?? [],
+            'details' => $this->details() ?? $this->customerDetails(),
             'buyNow' => $buyNow,
         ];
     }
@@ -80,6 +80,7 @@ class CheckoutService
 
         $order = DB::transaction(function () use ($review, $details, $paymentMethod) {
             $order = Order::create([
+                'customer_id' => auth('customer')->id(),
                 'order_number' => $this->newOrderNumber(),
                 'customer_name' => $details['customer_name'],
                 'phone' => $details['phone'],
@@ -117,7 +118,8 @@ class CheckoutService
             return $order;
         });
 
-        Notification::send(Admin::all(), new NewOrderNotification($order));
+        Notification::send($order->store->users, new NewOrderNotification($order));
+        $this->sms->placed($order);
 
         $this->cart->clear($details['buy_now'] ? CartService::BUY_NOW : CartService::CART);
         session()->forget(self::SESSION_KEY);
@@ -126,10 +128,30 @@ class CheckoutService
         return $order;
     }
 
-    /** Only the browser that placed the order may see its thank-you page */
+    /** Only the browser that placed the order (or the customer it belongs to) may see its thank-you page */
     public function canView(Order $order): bool
     {
-        return in_array($order->id, session('placed_orders', []), true);
+        return in_array($order->id, session('placed_orders', []), true)
+            || ($order->customer_id !== null && $order->customer_id === auth('customer')->id());
+    }
+
+    /** A logged-in customer's name, phone and last delivery address, to fill the form */
+    private function customerDetails(): array
+    {
+        $customer = auth('customer')->user();
+        if (! $customer) {
+            return [];
+        }
+
+        $last = $customer->orders()->latest('id')->first(['address', 'city', 'delivery_zone']);
+
+        return array_filter([
+            'customer_name' => $customer->name,
+            'phone' => $customer->phone,
+            'address' => $last?->address,
+            'city' => $last?->city,
+            'delivery_zone' => $last?->delivery_zone?->value,
+        ]);
     }
 
     public function details(): ?array

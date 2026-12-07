@@ -2,17 +2,21 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\BelongsToStore;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 
 class Banner extends Model
 {
-    protected $fillable = ['title', 'subtitle', 'image', 'link', 'button_text', 'sort_order', 'is_active'];
+    use BelongsToStore;
+
+    protected $fillable = ['title', 'subtitle', 'image', 'link', 'button_text', 'sort_order', 'is_active', 'is_sample'];
 
     protected function casts(): array
     {
         return [
             'is_active' => 'boolean',
+            'is_sample' => 'boolean',
             'sort_order' => 'integer',
         ];
     }

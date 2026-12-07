@@ -4,10 +4,10 @@ namespace Tests\Feature\Admin;
 
 use App\Enums\OrderStatus;
 use App\Enums\StockLogType;
-use App\Models\Admin;
 use App\Models\Category;
 use App\Models\Order;
 use App\Models\Product;
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -15,14 +15,14 @@ class StockAndDashboardTest extends TestCase
 {
     use RefreshDatabase;
 
-    private Admin $admin;
+    private User $admin;
 
     private Category $category;
 
     protected function setUp(): void
     {
         parent::setUp();
-        $this->admin = Admin::create(['name' => 'Boss', 'email' => 'a@test.com', 'password' => 'x']);
+        $this->admin = $this->storeUser(['name' => 'Boss', 'email' => 'a@test.com', 'password' => 'x']);
         $this->category = Category::create(['name' => 'Shop', 'slug' => 'shop']);
         $this->actingAs($this->admin, 'admin');
     }
@@ -56,7 +56,7 @@ class StockAndDashboardTest extends TestCase
         $logs = $product->stockLogs()->get();
         $this->assertSame([-5, 15], $logs->pluck('quantity')->all());
         $this->assertSame(StockLogType::Remove, $logs[0]->type);
-        $this->assertSame($this->admin->id, $logs[0]->admin_id);
+        $this->assertSame($this->admin->id, $logs[0]->user_id);
 
         $this->post(route('admin.stock.adjust', $product), ['direction' => 'remove', 'quantity' => 99])
             ->assertSessionHas('error', 'Not enough stock for Mug (only 20 left).');

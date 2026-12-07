@@ -2,7 +2,6 @@
 
 namespace Tests\Feature\Admin;
 
-use App\Models\Admin;
 use App\Models\Banner;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -16,7 +15,7 @@ class BannerTest extends TestCase
     public function test_banner_crud(): void
     {
         Storage::fake('public');
-        $this->actingAs(Admin::create(['name' => 'A', 'email' => 'a@test.com', 'password' => 'x']), 'admin');
+        $this->actingAs($this->storeUser(['name' => 'A', 'email' => 'a@test.com', 'password' => 'x']), 'admin');
 
         $this->post(route('admin.banners.store'), ['title' => 'No image'])->assertSessionHasErrors('image');
 
@@ -42,7 +41,7 @@ class BannerTest extends TestCase
     public function test_banner_link_must_be_safe(): void
     {
         Storage::fake('public');
-        $this->actingAs(Admin::create(['name' => 'A', 'email' => 'a@test.com', 'password' => 'x']), 'admin');
+        $this->actingAs($this->storeUser(['name' => 'A', 'email' => 'a@test.com', 'password' => 'x']), 'admin');
 
         foreach (['javascript:alert(1)', '//evil.example', 'data:text/html,hi'] as $bad) {
             $this->post(route('admin.banners.store'), ['link' => $bad, 'image' => UploadedFile::fake()->image('b.jpg')])

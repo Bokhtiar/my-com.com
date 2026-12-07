@@ -1,4 +1,4 @@
-{{-- Standalone error page in the store's style (no database / session lookups, so it also works for 500s) --}}
+{{-- Standalone error page in the store's style. Sections: code, title, message, actions, home_url, home_label (no database / session lookups, so it also works for 500s) --}}
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -18,7 +18,7 @@
         <p class="mt-3 text-muted">@yield('message')</p>
         <div class="mt-8 flex flex-wrap justify-center gap-3">
             @yield('actions')
-            <a href="/" class="inline-flex items-center rounded-xl bg-primary-600 px-5 py-2.5 text-sm font-semibold text-white shadow-soft transition hover:bg-primary-700">Go to home</a>
+            <a href="@yield('home_url', '/')" class="inline-flex items-center rounded-xl bg-primary-600 px-5 py-2.5 text-sm font-semibold text-white shadow-soft transition hover:bg-primary-700">@yield('home_label', 'Go to home')</a>
         </div>
     </div>
 </body>

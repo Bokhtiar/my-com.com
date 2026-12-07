@@ -35,4 +35,10 @@ return [
         ],
     ],
 
+    // Order SMS to customers. "log" writes them to storage/logs (no gateway yet)
+    'sms' => [
+        'driver' => env('SMS_DRIVER', 'log'),
+        'log_channel' => env('SMS_LOG_CHANNEL', env('LOG_CHANNEL', 'stack')),
+    ],
+
 ];

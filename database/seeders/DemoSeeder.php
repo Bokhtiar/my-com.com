@@ -6,7 +6,6 @@ use App\Enums\DeliveryZone;
 use App\Enums\OfferTag;
 use App\Enums\OrderStatus;
 use App\Enums\StockLogType;
-use App\Models\Admin;
 use App\Models\Banner;
 use App\Models\Category;
 use App\Models\Order;
@@ -14,9 +13,10 @@ use App\Models\Product;
 use App\Notifications\Admin\NewOrderNotification;
 use App\Services\Admin\OrderService;
 use App\Services\Admin\StockService;
+use App\Services\PlaceholderImageService;
+use App\Tenancy\CurrentStore;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Seeder;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
 /**
@@ -71,6 +71,12 @@ class DemoSeeder extends Seeder
 
     public function run(): void
     {
+        if (! app(CurrentStore::class)->check()) {
+            $this->command?->error('No store selected — run StoreSeeder first.');
+
+            return;
+        }
+
         if (Product::exists()) {
             $this->command?->warn('Products already exist — demo data skipped.');
 
@@ -152,7 +158,7 @@ class DemoSeeder extends Seeder
     private function orders(): void
     {
         mt_srand(2026);
-        $admin = Admin::first();
+        $admin = app(CurrentStore::class)->get()->owners()->first();
         $stock = app(StockService::class);
         $orderService = app(OrderService::class);
         $products = Product::where('stock', '>', 8)->get();
@@ -171,7 +177,11 @@ class DemoSeeder extends Seeder
 
             foreach ($times as $placedAt) {
                 [$name, $city, $zone] = self::CUSTOMERS[mt_rand(0, count(self::CUSTOMERS) - 1)];
-                $picked = $products->random(mt_rand(1, 3));
+                // Seeded shuffle (same demo every time) of products that still have stock for 2 more
+                $picked = $products->filter(fn (Product $p) => $p->stock >= 2)->shuffle(mt_rand())->take(mt_rand(1, 3));
+                if ($picked->isEmpty()) {
+                    continue;
+                }
 
                 $lines = $picked->map(function (Product $p) {
                     $variant = array_filter([
@@ -232,43 +242,11 @@ class DemoSeeder extends Seeder
         }
     }
 
-    /** Writes a soft placeholder SVG to the public disk and returns its path */
+    /** Demo pictures go in the store's own folder: stores/{id}/demo/… */
     private function svg(string $path, int $w, int $h, array $colors, string $label, string $kind): string
     {
-        [$bg, $fg] = $colors;
-        $initials = e(collect(explode(' ', $label))->filter(fn ($w) => ctype_alpha($w[0] ?? ''))->take(2)->map(fn ($w) => strtoupper($w[0]))->implode(''));
+        $path = 'stores/'.app(CurrentStore::class)->id().'/'.$path;
 
-        $body = match ($kind) {
-            'banner' => <<<SVG
-                <rect width="{$w}" height="{$h}" fill="{$bg}"/>
-                <circle cx="1250" cy="300" r="260" fill="{$fg}" opacity=".35"/>
-                <circle cx="1450" cy="120" r="140" fill="{$fg}" opacity=".25"/>
-                <circle cx="1050" cy="520" r="120" fill="#ffffff" opacity=".35"/>
-                SVG,
-            'alt' => <<<SVG
-                <rect width="{$w}" height="{$h}" fill="{$bg}"/>
-                <rect x="160" y="160" width="480" height="480" rx="120" fill="{$fg}" opacity=".18"/>
-                <text x="50%" y="52%" text-anchor="middle" dominant-baseline="middle" font-family="sans-serif" font-size="180" font-weight="700" fill="{$fg}" opacity=".8">{$initials}</text>
-                SVG,
-            default => <<<SVG
-                <rect width="{$w}" height="{$h}" fill="{$bg}"/>
-                <circle cx="{$this->half($w)}" cy="{$this->half($h)}" r="{$this->pct($w, 26)}" fill="{$fg}" opacity=".16"/>
-                <text x="50%" y="52%" text-anchor="middle" dominant-baseline="middle" font-family="sans-serif" font-size="{$this->pct($w, 17)}" font-weight="700" fill="{$fg}">{$initials}</text>
-                SVG,
-        };
-
-        Storage::disk('public')->put($path, "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"{$w}\" height=\"{$h}\" viewBox=\"0 0 {$w} {$h}\">{$body}</svg>");
-
-        return $path;
-    }
-
-    private function half(int $v): int
-    {
-        return intdiv($v, 2);
-    }
-
-    private function pct(int $v, int $p): int
-    {
-        return intdiv($v * $p, 100);
+        return app(PlaceholderImageService::class)->make($path, $w, $h, $colors, $label, $kind);
     }
 }

@@ -4,9 +4,9 @@ namespace App\Services\Admin;
 
 use App\Enums\StockLogType;
 use App\Exceptions\ServiceException;
-use App\Models\Admin;
 use App\Models\Product;
 use App\Models\ProductImage;
+use App\Models\User;
 use App\Services\ImageService;
 use App\Services\SlugService;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
@@ -16,6 +16,7 @@ class ProductService
 {
     public function __construct(
         private ImageService $images,
+        private PlanLimitService $limits,
         private SlugService $slugs,
         private StockService $stock,
     ) {}
@@ -37,8 +38,10 @@ class ProductService
             ->withQueryString();
     }
 
-    public function create(array $data, Admin $admin): Product
+    public function create(array $data, User $admin): Product
     {
+        $this->limits->ensureCanAddProduct();
+
         return DB::transaction(function () use ($data, $admin) {
             $product = Product::create([
                 ...$this->fields($data),
@@ -55,7 +58,7 @@ class ProductService
         });
     }
 
-    public function update(Product $product, array $data, Admin $admin): Product
+    public function update(Product $product, array $data, User $admin): Product
     {
         return DB::transaction(function () use ($product, $data, $admin) {
             $attributes = $this->fields($data);

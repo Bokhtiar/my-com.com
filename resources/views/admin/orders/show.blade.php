@@ -36,7 +36,8 @@
                             </span>
                             <div class="min-w-0 flex-1">
                                 @if ($item->product)
-                                    <a href="{{ route('admin.products.edit', $item->product) }}" class="font-medium hover:text-primary-700">{{ $item->product_name }}</a>
+                                    {{-- Staff cannot edit products, so they get the stock page instead --}}
+                                    <a href="{{ Gate::allows('catalog') ? route('admin.products.edit', $item->product) : route('admin.stock.show', $item->product) }}" class="font-medium hover:text-primary-700">{{ $item->product_name }}</a>
                                 @else
                                     <p class="font-medium">{{ $item->product_name }} <span class="text-xs text-muted">(deleted product)</span></p>
                                 @endif
@@ -69,7 +70,7 @@
                                     {{ $log->quantity > 0 ? '+' : '' }}{{ $log->quantity }}
                                 </span>
                                 <span class="font-medium">{{ $log->product?->name }}</span>
-                                <span class="text-muted">{{ $log->type->label() }}{{ $log->admin ? ' by '.$log->admin->name : '' }} · {{ $log->created_at->format('d M, h:i A') }}</span>
+                                <span class="text-muted">{{ $log->type->label() }}{{ $log->user ? ' by '.$log->user->name : '' }} · {{ $log->created_at->format('d M, h:i A') }}</span>
                             </li>
                         @endforeach
                     </ul>
@@ -114,7 +115,7 @@
             <x-card>
                 <h2 class="text-base">Customer</h2>
                 <dl class="mt-4 space-y-3 text-sm">
-                    <div><dt class="text-muted">Name</dt><dd class="font-medium">{{ $order->customer_name }}</dd></div>
+                    <div><dt class="text-muted">Name</dt><dd class="font-medium">{{ $order->customer_name }} @if ($order->customer_id)<x-badge variant="primary" class="ml-1">Has account</x-badge>@endif</dd></div>
                     <div>
                         <dt class="text-muted">Mobile</dt>
                         <dd><a href="tel:{{ $order->phone }}" class="inline-flex items-center gap-1.5 font-medium text-primary-700 hover:underline"><x-icon name="phone" class="size-4" />{{ $order->phone }}</a></dd>

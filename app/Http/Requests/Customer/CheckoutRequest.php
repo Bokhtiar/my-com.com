@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Customer;
 
 use App\Enums\DeliveryZone;
+use App\Http\Requests\Customer\Concerns\BangladeshiPhone;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -14,20 +15,18 @@ class CheckoutRequest extends FormRequest
         return true;
     }
 
-    /** "+880 1712-345678" → "01712345678" */
+    use BangladeshiPhone;
+
     protected function prepareForValidation(): void
     {
-        $phone = preg_replace('/[^\d+]/', '', (string) $this->input('phone'));
-        $phone = preg_replace('/^(\+?88)(?=01)/', '', $phone);
-
-        $this->merge(['phone' => $phone]);
+        $this->normalizePhone();
     }
 
     public function rules(): array
     {
         return [
             'customer_name' => ['required', 'string', 'min:2', 'max:100'],
-            'phone' => ['required', 'regex:/^01[3-9]\d{8}$/'],
+            'phone' => ['required', self::PHONE_RULE],
             'delivery_zone' => ['required', Rule::enum(DeliveryZone::class)],
             'city' => ['required', 'string', 'max:100'],
             'address' => ['required', 'string', 'min:5', 'max:500'],
@@ -39,7 +38,7 @@ class CheckoutRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'phone.regex' => 'Enter a valid Bangladeshi mobile number, e.g. 01712345678.',
+            'phone.regex' => self::PHONE_MESSAGE,
             'delivery_zone.required' => 'Please choose your delivery area.',
         ];
     }

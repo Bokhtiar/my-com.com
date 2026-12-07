@@ -1,6 +1,7 @@
 <?php
 
-use App\Models\Admin;
+use App\Models\Customer;
+use App\Models\PlatformAdmin;
 use App\Models\User;
 
 return [
@@ -44,11 +45,25 @@ return [
             'provider' => 'users',
         ],
 
+        // Lavirax super admins (/platform on the main domain)
+        'super' => [
+            'driver' => 'session',
+            'provider' => 'platform_admins',
+        ],
+
+        // Store owners and staff (users table); which store they may open is checked per request
         'admin' => [
             'driver' => 'session',
-            'provider' => 'admins',
+            'provider' => 'users',
             // "Remember me" keeps the admin logged in for 7 days at most (minutes)
             'remember' => 60 * 24 * 7,
+        ],
+
+        // Shop customers (customers table, only the current store's rows); "remember me" for a year
+        'customer' => [
+            'driver' => 'session',
+            'provider' => 'customers',
+            'remember' => 60 * 24 * 365,
         ],
     ],
 
@@ -75,9 +90,14 @@ return [
             'model' => env('AUTH_MODEL', User::class),
         ],
 
-        'admins' => [
+        'platform_admins' => [
             'driver' => 'eloquent',
-            'model' => Admin::class,
+            'model' => PlatformAdmin::class,
+        ],
+
+        'customers' => [
+            'driver' => 'eloquent',
+            'model' => Customer::class,
         ],
 
         // 'users' => [

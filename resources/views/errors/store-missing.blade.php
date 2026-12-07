@@ -1,0 +1,6 @@
+@extends('errors.layout')
+@section('code', '404')
+@section('title', 'Store not found')
+@section('message', 'There is no shop at this address. Please check the link, or the shop may have moved to a new address.')
+@section('home_url', route('platform.home'))
+@section('home_label', 'Go to '.config('lavirax.name'))

@@ -5,9 +5,10 @@ namespace App\Services\Admin;
 use App\Enums\OrderStatus;
 use App\Enums\StockLogType;
 use App\Exceptions\ServiceException;
-use App\Models\Admin;
 use App\Models\Order;
 use App\Models\Product;
+use App\Models\User;
+use App\Services\Customer\OrderSmsService;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\DB;
 
@@ -25,7 +26,7 @@ class OrderService
         'cancelled' => [OrderStatus::Pending, OrderStatus::Confirmed],
     ];
 
-    public function __construct(private StockService $stock) {}
+    public function __construct(private StockService $stock, private OrderSmsService $sms) {}
 
     /**
      * @param  array{q?: string, status?: string}  $filters
@@ -57,7 +58,7 @@ class OrderService
 
     public function forDetails(Order $order): Order
     {
-        return $order->load(['items.product.mainImage', 'stockLogs' => fn ($q) => $q->with('product:id,name', 'admin:id,name')->latest('id')]);
+        return $order->load(['items.product.mainImage', 'stockLogs' => fn ($q) => $q->with('product:id,name', 'user:id,name')->latest('id')]);
     }
 
     /** @return OrderStatus[] */
@@ -71,10 +72,11 @@ class OrderService
      *  - to Cancelled: stock goes back
      *  - from Cancelled (reopen): stock is taken out again; fails if not enough
      *  - to Delivered: COD payment counts as collected
+     * The customer gets an SMS about the new status.
      */
-    public function changeStatus(Order $order, OrderStatus $to, Admin $admin): Order
+    public function changeStatus(Order $order, OrderStatus $to, User $admin): Order
     {
-        return DB::transaction(function () use ($order, $to, $admin) {
+        $order = DB::transaction(function () use ($order, $to, $admin) {
             $order = Order::whereKey($order->id)->lockForUpdate()->firstOrFail();
             $from = $order->status;
 
@@ -104,10 +106,16 @@ class OrderService
 
             return $order;
         });
+
+        if ($order->wasChanged('status')) {
+            $this->sms->statusChanged($order);
+        }
+
+        return $order;
     }
 
     /** Put the order's items back into stock (restore) or take them out again */
-    private function moveStock(Order $order, Admin $admin, bool $restore): void
+    private function moveStock(Order $order, User $admin, bool $restore): void
     {
         $items = $order->items()->whereNotNull('product_id')->orderBy('product_id')->get();
 

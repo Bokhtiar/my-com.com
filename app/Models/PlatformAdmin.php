@@ -5,7 +5,10 @@ namespace App\Models;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
-class Admin extends Authenticatable
+/**
+ * Lavirax staff who run the platform (super admin panel at /platform).
+ */
+class PlatformAdmin extends Authenticatable
 {
     use Notifiable;
 
@@ -15,8 +18,6 @@ class Admin extends Authenticatable
 
     protected function casts(): array
     {
-        return [
-            'password' => 'hashed',
-        ];
+        return ['password' => 'hashed'];
     }
 }

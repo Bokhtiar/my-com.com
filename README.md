@@ -20,6 +20,7 @@ docker compose exec app npm run build
 | Platform (Lavirax main site, signup, My stores) | http://localhost:8001 |
 | Prothom dokan (My Ecom) | http://myecom.localhost:8001 |
 | Dokaner admin | http://myecom.localhost:8001/admin |
+| Super admin (Lavirax staff) | http://localhost:8001/platform (`lavirax@superadmin.com` / `password`) |
 | MySQL (PC theke, jemon TablePlus) | `localhost:3308`, db `my_ecom`, user `my_ecom`, password `secret` |
 
 Port `.env`-e `APP_PORT` ar `FORWARD_DB_PORT` diye bodlano jay (8000/3306 ei PC-te onno project use korche).
@@ -115,6 +116,20 @@ Admin → **Staff** page (shudhu owner dekhe). Owner email diye manager ba staff
   - `app/Services/Platform`: signup, provisioning, platform login
   - `app/Http/Controllers/Platform` ar `routes/platform.php`
 
+## Super admin (`/platform`)
+
+Lavirax-er nijer team-er jonno. Alada table (`platform_admins`) ar guard (`super`), tai kono dokaner user ekhane dhukte pare na. "Remember me" nai, ar 5 bar bhul password dile 5 minute bondho thake.
+
+- **Dashboard:** koyta dokan; trial, active, payment due ar suspended koyta; ei mashe notun dokan; shob dokaner 30 diner sale; kon trial 7 diner moddhe shesh hocche
+- **Stores:** search (nam, address ba owner-er email), status filter. Detail page-e product, order, sale, team ar activity.
+- **Action:**
+  - **Suspend:** karon likhe rakha jay. Customer "closed" page dekhe, owner admin-e dhukte pare.
+  - **Activate**
+  - **Extend trial:** din jog hoy trial-er shesh theke, trial age shesh hoye gele aj theke.
+  - **Log in as owner:** support-er jonno, dokaner admin-e upore kalo banner-e dekhay "support viewing".
+- **Audit log:** prottek action (login-o) ke, kokhon, kon dokane korlo.
+- Password `.env`-e `SUPER_ADMIN_EMAIL` / `SUPER_ADMIN_PASSWORD`; `php artisan db:seed --class=SuperAdminSeeder`
+
 ## Store settings
 
 Admin → **Settings** (shudhu owner):
@@ -172,6 +187,6 @@ docker compose exec app ./vendor/bin/pint     # code style
 
 ## Pore ja add kora jay
 
-- SaaS-er baki step: super admin, billing, custom domain connect, S3.
+- SaaS-er baki step: billing, custom domain connect, S3.
 - bKash / SSLCommerz: `PlaceOrderRequest::PAYMENT_METHODS`-e method add kore `CheckoutService::placeOrder()`-e payment step.
 - Live server-e `php artisan serve`-er bodole nginx/PHP-FPM, `APP_ENV=production`, `APP_DEBUG=false`.

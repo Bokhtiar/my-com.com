@@ -32,6 +32,16 @@ class Store extends Model
         return $this->users()->wherePivot('role', StoreRole::Owner->value);
     }
 
+    public function products(): HasMany
+    {
+        return $this->hasMany(Product::class);
+    }
+
+    public function orders(): HasMany
+    {
+        return $this->hasMany(Order::class);
+    }
+
     public function invitations(): HasMany
     {
         return $this->hasMany(StoreInvitation::class);

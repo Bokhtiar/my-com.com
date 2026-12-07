@@ -15,7 +15,14 @@ return Application::configure(basePath: dirname(__DIR__))
         commands: __DIR__.'/../routes/console.php',
         health: '/up',
         then: function () {
-            // Main site (lavirax.com): platform pages. Registered first so it wins on the main domain
+            // Main site (lavirax.com): super admin panel at /platform, then platform pages.
+            // Registered first so they win on the main domain
+            Route::middleware('web')
+                ->domain(config('lavirax.domain'))
+                ->prefix('platform')
+                ->name('super.')
+                ->group(base_path('routes/super-admin.php'));
+
             Route::middleware('web')
                 ->domain(config('lavirax.domain'))
                 ->name('platform.')
@@ -42,9 +49,17 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->prependToPriorityList(AuthenticatesRequests::class, ResolveStore::class);
 
         // Not logged in → login page of the main site or of this store's admin panel
-        $middleware->redirectGuestsTo(fn (Request $request) => $request->routeIs('platform.*') ? route('platform.login') : route('admin.login'));
+        $middleware->redirectGuestsTo(fn (Request $request) => match (true) {
+            $request->routeIs('super.*') => route('super.login'),
+            $request->routeIs('platform.*') => route('platform.login'),
+            default => route('admin.login'),
+        });
         // Already logged in and opening a login/signup page → "My stores" or the store dashboard
-        $middleware->redirectUsersTo(fn (Request $request) => $request->routeIs('platform.*') ? route('platform.stores.index') : route('admin.dashboard'));
+        $middleware->redirectUsersTo(fn (Request $request) => match (true) {
+            $request->routeIs('super.*') => route('super.dashboard'),
+            $request->routeIs('platform.*') => route('platform.stores.index'),
+            default => route('admin.dashboard'),
+        });
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->dontReport(ServiceException::class);

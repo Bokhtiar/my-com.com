@@ -39,6 +39,7 @@ class AuthService
         $guard->login($user, $remember);
         RateLimiter::clear($key);
         session()->regenerate();
+        session()->forget('support_viewer'); // a normal login is never "support viewing"
     }
 
     public function logout(): void

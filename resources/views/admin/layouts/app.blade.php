@@ -135,6 +135,13 @@
             </div>
         </header>
 
+        @if (session('support_viewer'))
+            <div class="flex items-center gap-2 bg-ink px-4 py-2 text-sm text-white sm:px-6">
+                <x-icon name="shield" class="size-4 shrink-0" />
+                {{ config('lavirax.name') }} support ({{ session('support_viewer') }}) is viewing this store as {{ auth('admin')->user()->name }}. Every action is real.
+            </div>
+        @endif
+
         <main class="p-4 sm:p-6 lg:p-8">
             @yield('content')
         </main>

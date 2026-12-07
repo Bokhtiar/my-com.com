@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\PlatformAdmin;
 use App\Models\User;
 
 return [
@@ -43,6 +44,12 @@ return [
             'provider' => 'users',
         ],
 
+        // Lavirax super admins (/platform on the main domain)
+        'super' => [
+            'driver' => 'session',
+            'provider' => 'platform_admins',
+        ],
+
         // Store owners and staff (users table); which store they may open is checked per request
         'admin' => [
             'driver' => 'session',
@@ -73,6 +80,11 @@ return [
         'users' => [
             'driver' => 'eloquent',
             'model' => env('AUTH_MODEL', User::class),
+        ],
+
+        'platform_admins' => [
+            'driver' => 'eloquent',
+            'model' => PlatformAdmin::class,
         ],
 
         // 'users' => [

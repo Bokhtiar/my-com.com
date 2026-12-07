@@ -1,0 +1,81 @@
+@import 'tailwindcss';
+
+@source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
+@source '../../storage/framework/views/*.php';
+@source '../**/*.blade.php';
+@source '../**/*.js';
+@source '../../app/Enums/*.php';
+
+/*
+| Design tokens
+| - canvas: off-white page background
+| - primary: muted teal (buttons, links, active states)
+| - accent: warm terracotta — ONLY for offers, discounts and prices
+*/
+@theme {
+    --font-sans: 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif;
+
+    --color-canvas: #faf9f6;
+    --color-surface: #ffffff;
+    --color-line: #ebe8e1;
+    --color-ink: #1f2a2e;
+    --color-muted: #6b7775;
+
+    --color-primary-50: #eff6f4;
+    --color-primary-100: #d7e9e4;
+    --color-primary-200: #b0d3ca;
+    --color-primary-300: #82b7ab;
+    --color-primary-400: #5a9a8c;
+    --color-primary-500: #3f7e71;
+    --color-primary-600: #31655b;
+    --color-primary-700: #29524a;
+    --color-primary-800: #23433d;
+    --color-primary-900: #1e3833;
+
+    --color-accent-50: #fdf4ee;
+    --color-accent-100: #fbe4d3;
+    --color-accent-200: #f6c6a5;
+    --color-accent-300: #efa06e;
+    --color-accent-400: #e77f45;
+    --color-accent-500: #d9652a;
+    --color-accent-600: #b94f20;
+    --color-accent-700: #963e1d;
+
+    --radius-card: 1rem;
+    --shadow-soft: 0 1px 2px rgb(31 42 46 / 0.04), 0 4px 16px rgb(31 42 46 / 0.06);
+    --shadow-lift: 0 2px 4px rgb(31 42 46 / 0.05), 0 12px 32px rgb(31 42 46 / 0.10);
+}
+
+@layer base {
+    html {
+        -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+        @apply bg-canvas font-sans text-ink antialiased;
+    }
+
+    h1, h2, h3, h4 {
+        @apply font-bold tracking-tight text-ink;
+    }
+
+    [x-cloak] {
+        display: none !important;
+    }
+}
+
+@layer components {
+    .container-page {
+        @apply mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8;
+    }
+
+    .form-control {
+        @apply block w-full rounded-xl border border-line bg-surface px-4 py-2.5 text-sm text-ink
+            placeholder:text-muted/70 transition
+            focus:border-primary-400 focus:ring-4 focus:ring-primary-100 focus:outline-none;
+    }
+
+    .form-control-error {
+        @apply border-red-300 focus:border-red-400 focus:ring-red-100;
+    }
+}

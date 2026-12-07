@@ -1,0 +1,45 @@
+services:
+  app:
+    build:
+      context: .
+      args:
+        UID: ${UID:-1000}
+        GID: ${GID:-1000}
+    image: my-ecom-app
+    container_name: my-ecom-app
+    working_dir: /var/www/html
+    volumes:
+      - ./:/var/www/html
+    ports:
+      - "${APP_PORT:-8000}:8000"
+    # DB settings come from .env (DB_HOST=mysql) so tests can switch to sqlite
+    depends_on:
+      mysql:
+        condition: service_healthy
+    command: >
+      sh -c "[ -f vendor/autoload.php ] || composer install --no-interaction;
+             [ -d node_modules ] || npm install;
+             php artisan serve --host=0.0.0.0 --port=8000"
+    restart: unless-stopped
+
+  mysql:
+    image: mysql:8.0
+    container_name: my-ecom-mysql
+    environment:
+      MYSQL_DATABASE: ${DB_DATABASE:-my_ecom}
+      MYSQL_USER: ${DB_USERNAME:-my_ecom}
+      MYSQL_PASSWORD: ${DB_PASSWORD:-secret}
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:-root}
+    ports:
+      - "${FORWARD_DB_PORT:-3306}:3306"
+    volumes:
+      - mysql-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-p${DB_ROOT_PASSWORD:-root}"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    restart: unless-stopped
+
+volumes:
+  mysql-data:

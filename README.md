@@ -44,6 +44,7 @@ docker compose exec app php artisan migrate:fresh --seed
 | `APP_TIMEZONE` | Asia/Dhaka | "Ajker sales" ei time onujayi |
 | `DELIVERY_INSIDE_DHAKA`, `DELIVERY_OUTSIDE_DHAKA` | 60, 120 | Notun dokaner default delivery charge (৳) |
 | `SHOP_PHONE`, `SHOP_EMAIL`, `SHOP_ADDRESS`, `SHOP_FACEBOOK`… | khali | Prothom dokaner jonno shudhu; khali thakle shop-e dekhay na |
+| `LAVIRAX_BKASH`, `LAVIRAX_NAGAD`, `LAVIRAX_BANK` | placeholder | Plan-er taka kothay pathabe (invoice-e dekhay) |
 
 Dokaner nijer info (nam, logo, phone, delivery charge, color) `.env`-e na, admin → **Settings**-e (niche dekhun).
 
@@ -120,7 +121,8 @@ Admin → **Staff** page (shudhu owner dekhe). Owner email diye manager ba staff
 
 Lavirax-er nijer team-er jonno. Alada table (`platform_admins`) ar guard (`super`), tai kono dokaner user ekhane dhukte pare na. "Remember me" nai, ar 5 bar bhul password dile 5 minute bondho thake.
 
-- **Dashboard:** koyta dokan; trial, active, payment due ar suspended koyta; ei mashe notun dokan; shob dokaner 30 diner sale; kon trial 7 diner moddhe shesh hocche
+- **Dashboard:** koyta dokan; trial, active, payment due ar suspended koyta; ei mashe notun dokan; shob dokaner 30 diner sale; Lavirax-er 6 mashe income; kon trial 7 diner moddhe shesh hocche
+- **Invoices / Plans:** niche Billing dekhun
 - **Stores:** search (nam, address ba owner-er email), status filter. Detail page-e product, order, sale, team ar activity.
 - **Action:**
   - **Suspend:** karon likhe rakha jay. Customer "closed" page dekhe, owner admin-e dhukte pare.
@@ -129,6 +131,24 @@ Lavirax-er nijer team-er jonno. Alada table (`platform_admins`) ar guard (`super
   - **Log in as owner:** support-er jonno, dokaner admin-e upore kalo banner-e dekhay "support viewing".
 - **Audit log:** prottek action (login-o) ke, kokhon, kon dokane korlo.
 - Password `.env`-e `SUPER_ADMIN_EMAIL` / `SUPER_ADMIN_PASSWORD`; `php artisan db:seed --class=SuperAdminSeeder`
+
+## Billing (plan ar payment)
+
+- **Trial:** notun dokan 14 din shob kichu free (limit nai).
+- **Plan:** Starter, Business ar Pro (`PlanSeeder`). Dam, product/team limit ar nijer domain allowed kina super admin → **Plans**-e bodlano jay. Notun dam shudhu notun invoice-e lage. Public page: http://localhost:8001/pricing
+- **Owner** (admin → **Billing**): plan ar 1/3/6/12 mash bechhe nile invoice toiri hoy → bKash/Nagad/bank-e taka pathay → transaction ID ar kon number theke pathalo dey → status "Checking payment".
+- **Super admin** (→ **Invoices**, sidebar-e koyta check baki): app-e TrxID mile gele **Mark paid**. Dokan oi plan pay, `plan_ends_at` = ager paid shesh (ba aj) + mash, status Active (suspended thakle khule jay). Na mille **Not received** + karon → owner abar pathate pare. Owner duita khetrei bell ar email-e jane.
+- **Limit:** trial-er por plan-er beshi product ba team member add kora jay na (`PlanLimitService`). Team = owner chara member + pending invite.
+- **Protidin 09:00** `php artisan lavirax:billing` (`BillingCycleService`):
+
+| Kokhon | Ki hoy |
+| --- | --- |
+| Shesh howar 3 din ar 1 din age | Owner-ke reminder (ekbar kore) |
+| Trial/plan shesh | Status "Payment due", shop khola thake |
+| Shesh + 7 din (`grace_days`) | Suspended (customer "closed" page dekhe; audit log-e "System") |
+
+  Admin panel-e owner upore banner dekhe (shesh howar 3 din age, payment due, suspended). Scheduler local-e: `docker compose exec app php artisan schedule:work` (Step 9-e docker service hobe).
+- **Code:** `app/Services/Admin/{BillingService,PlanLimitService}.php`, `app/Services/SuperAdmin/{InvoiceService,PlanService}.php`, `app/Services/Platform/BillingCycleService.php`, `routes/console.php`
 
 ## Store settings
 
@@ -187,6 +207,7 @@ docker compose exec app ./vendor/bin/pint     # code style
 
 ## Pore ja add kora jay
 
-- SaaS-er baki step: billing, custom domain connect, S3.
+- SaaS-er baki step: custom domain connect, customer account, S3.
+- Plan-er online payment (bKash API): ekhon owner nijei TrxID dey ar super admin hate check kore.
 - bKash / SSLCommerz: `PlaceOrderRequest::PAYMENT_METHODS`-e method add kore `CheckoutService::placeOrder()`-e payment step.
 - Live server-e `php artisan serve`-er bodole nginx/PHP-FPM, `APP_ENV=production`, `APP_DEBUG=false`.

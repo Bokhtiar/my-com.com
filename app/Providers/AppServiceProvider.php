@@ -8,6 +8,7 @@ use App\Models\Order;
 use App\Models\User;
 use App\Services\Admin\NotificationService;
 use App\Services\Customer\CartService;
+use App\Services\SuperAdmin\InvoiceService;
 use App\Tenancy\CurrentStore;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\View;
@@ -47,6 +48,10 @@ class AppServiceProvider extends ServiceProvider
         });
 
         // Unread notifications for the admin header bell
+        View::composer('super-admin.layouts.*', function ($view) {
+            $view->with('pendingInvoiceCount', auth('super')->check() ? app(InvoiceService::class)->pendingCount() : 0);
+        });
+
         View::composer('admin.layouts.*', function ($view) {
             $user = auth('admin')->user();
             $view->with('unreadNotifications', $user ? app(NotificationService::class)->unread($user) : collect());

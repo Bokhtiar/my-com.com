@@ -3,6 +3,8 @@
 use App\Http\Controllers\SuperAdmin\AuditLogController;
 use App\Http\Controllers\SuperAdmin\AuthController;
 use App\Http\Controllers\SuperAdmin\DashboardController;
+use App\Http\Controllers\SuperAdmin\InvoiceController;
+use App\Http\Controllers\SuperAdmin\PlanController;
 use App\Http\Controllers\SuperAdmin\StoreController;
 use Illuminate\Support\Facades\Route;
 
@@ -28,6 +30,15 @@ Route::middleware('auth:super')->group(function () {
     Route::post('stores/{store}/activate', [StoreController::class, 'activate'])->name('stores.activate');
     Route::post('stores/{store}/extend-trial', [StoreController::class, 'extendTrial'])->name('stores.extend-trial');
     Route::post('stores/{store}/login-as-owner', [StoreController::class, 'loginAsOwner'])->name('stores.login-as-owner');
+
+    // Plan payments sent by store owners (bKash/Nagad/bank), checked by hand
+    Route::get('invoices', [InvoiceController::class, 'index'])->name('invoices.index');
+    Route::post('invoices/{invoice}/approve', [InvoiceController::class, 'approve'])->name('invoices.approve');
+    Route::post('invoices/{invoice}/reject', [InvoiceController::class, 'reject'])->name('invoices.reject');
+
+    Route::get('plans', [PlanController::class, 'index'])->name('plans.index');
+    Route::post('plans', [PlanController::class, 'store'])->name('plans.store');
+    Route::put('plans/{plan}', [PlanController::class, 'update'])->name('plans.update');
 
     Route::get('audit-log', [AuditLogController::class, 'index'])->name('audit.index');
 });

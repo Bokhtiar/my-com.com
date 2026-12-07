@@ -45,6 +45,7 @@ class StoreService
             'orderCount' => $store->orders()->count(),
             'sales30' => (float) (clone $sales)->where('created_at', '>=', now()->subDays(30))->sum('total'),
             'lastOrderAt' => $store->orders()->max('created_at'),
+            'invoiceCount' => $store->invoices()->count(),
             'logs' => $this->audit->paginate($store->id, 15),
         ];
     }

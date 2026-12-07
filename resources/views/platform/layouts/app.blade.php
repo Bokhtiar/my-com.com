@@ -22,6 +22,7 @@
             </a>
 
             <nav class="ml-auto flex items-center gap-1 sm:gap-2">
+                <a href="{{ route('platform.pricing') }}" class="hidden rounded-xl px-3 py-2 text-sm font-semibold text-ink hover:bg-primary-50 sm:block">Pricing</a>
                 @auth('web')
                     <a href="{{ route('platform.stores.index') }}" class="rounded-xl px-3 py-2 text-sm font-semibold text-ink hover:bg-primary-50">My stores</a>
                     <form method="POST" action="{{ route('platform.logout') }}">
@@ -45,6 +46,7 @@
             <p>© {{ date('Y') }} {{ config('lavirax.name') }}. Online shops for Bangladesh.</p>
             <div class="flex gap-4">
                 <a href="{{ route('platform.signup') }}" class="hover:text-primary-700">Open a shop</a>
+                <a href="{{ route('platform.pricing') }}" class="hover:text-primary-700">Pricing</a>
                 <a href="{{ route('platform.login') }}" class="hover:text-primary-700">Log in</a>
             </div>
         </div>

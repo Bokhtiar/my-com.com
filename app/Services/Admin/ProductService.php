@@ -16,6 +16,7 @@ class ProductService
 {
     public function __construct(
         private ImageService $images,
+        private PlanLimitService $limits,
         private SlugService $slugs,
         private StockService $stock,
     ) {}
@@ -39,6 +40,8 @@ class ProductService
 
     public function create(array $data, User $admin): Product
     {
+        $this->limits->ensureCanAddProduct();
+
         return DB::transaction(function () use ($data, $admin) {
             $product = Product::create([
                 ...$this->fields($data),

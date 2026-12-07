@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Admin\AuthController;
 use App\Http\Controllers\Admin\BannerController;
+use App\Http\Controllers\Admin\BillingController;
 use App\Http\Controllers\Admin\CategoryController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\InvitationController;
@@ -95,5 +96,13 @@ Route::middleware(['auth:admin', 'store.member'])->group(function () {
         Route::delete('staff/invitations/{invitation}', [StaffController::class, 'revoke'])->name('staff.revoke');
         Route::patch('staff/{member}', [StaffController::class, 'updateRole'])->name('staff.role');
         Route::delete('staff/{member}', [StaffController::class, 'destroy'])->name('staff.destroy');
+    });
+
+    Route::middleware('can:billing')->group(function () {
+        Route::get('billing', [BillingController::class, 'index'])->name('billing.index');
+        Route::post('billing/invoices', [BillingController::class, 'store'])->name('billing.invoices.store');
+        Route::get('billing/invoices/{invoice}', [BillingController::class, 'show'])->name('billing.invoices.show');
+        Route::post('billing/invoices/{invoice}/pay', [BillingController::class, 'pay'])->middleware('throttle:10,1')->name('billing.invoices.pay');
+        Route::delete('billing/invoices/{invoice}', [BillingController::class, 'cancel'])->name('billing.invoices.cancel');
     });
 });

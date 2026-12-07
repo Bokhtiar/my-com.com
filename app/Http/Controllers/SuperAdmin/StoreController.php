@@ -23,7 +23,7 @@ class StoreController extends Controller
 
     public function show(Store $store): View
     {
-        return view('super-admin.stores.show', ['store' => $store->load('owners'), ...$this->stores->details($store)]);
+        return view('super-admin.stores.show', ['store' => $store->load('owners', 'plan'), ...$this->stores->details($store)]);
     }
 
     public function suspend(StoreActionRequest $request, Store $store): RedirectResponse

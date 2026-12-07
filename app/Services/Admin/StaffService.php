@@ -24,7 +24,7 @@ class StaffService
 {
     private const INVITE_DAYS = 7;
 
-    public function __construct(private CurrentStore $store) {}
+    public function __construct(private CurrentStore $store, private PlanLimitService $limits) {}
 
     /** Owners first, then managers, then staff */
     public function members(): Collection
@@ -55,6 +55,9 @@ class StaffService
         }
 
         $invitation = StoreInvitation::firstOrNew(['email' => $email]);
+        if (! $invitation->exists) {
+            $this->limits->ensureCanAddStaff();
+        }
         $invitation->fill(['role' => $role, 'invited_by' => $by->id]);
 
         return $this->sendLink($invitation);

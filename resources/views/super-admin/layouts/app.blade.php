@@ -1,12 +1,11 @@
 @php
-    // Billing links appear once those routes exist (billing step)
-    $nav = array_filter([
+    $nav = [
         ['label' => 'Dashboard', 'icon' => 'chart', 'route' => 'super.dashboard', 'match' => 'super.dashboard'],
         ['label' => 'Stores', 'icon' => 'home', 'route' => 'super.stores.index', 'match' => 'super.stores.*'],
-        Route::has('super.invoices.index') ? ['label' => 'Invoices', 'icon' => 'receipt', 'route' => 'super.invoices.index', 'match' => 'super.invoices.*'] : null,
-        Route::has('super.plans.index') ? ['label' => 'Plans', 'icon' => 'tag', 'route' => 'super.plans.index', 'match' => 'super.plans.*'] : null,
+        ['label' => 'Invoices', 'icon' => 'receipt', 'route' => 'super.invoices.index', 'match' => 'super.invoices.*'],
+        ['label' => 'Plans', 'icon' => 'tag', 'route' => 'super.plans.index', 'match' => 'super.plans.*'],
         ['label' => 'Audit log', 'icon' => 'shield', 'route' => 'super.audit.index', 'match' => 'super.audit.*'],
-    ]);
+    ];
 @endphp
 <!DOCTYPE html>
 <html lang="en">
@@ -41,6 +40,9 @@
                     'text-white/60 hover:bg-white/5 hover:text-white' => ! $active,
                 ])>
                     <x-icon :name="$item['icon']" class="size-5" /> {{ $item['label'] }}
+                    @if ($item['route'] === 'super.invoices.index' && $pendingInvoiceCount > 0)
+                        <span class="ml-auto rounded-full bg-accent-500 px-2 py-0.5 text-[11px] font-bold text-white">{{ $pendingInvoiceCount }}</span>
+                    @endif
                 </a>
             @endforeach
         </nav>

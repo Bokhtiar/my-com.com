@@ -9,6 +9,7 @@
         ['label' => 'Banners', 'icon' => 'image', 'route' => 'admin.banners.index', 'match' => 'admin.banners.*', 'can' => 'catalog'],
         ['label' => 'Staff', 'icon' => 'users', 'route' => 'admin.staff.index', 'match' => 'admin.staff.*', 'can' => 'staff'],
         ['label' => 'Settings', 'icon' => 'settings', 'route' => 'admin.settings.edit', 'match' => 'admin.settings.*', 'can' => 'settings'],
+        ['label' => 'Billing', 'icon' => 'tag', 'route' => 'admin.billing.index', 'match' => 'admin.billing.*', 'can' => 'billing'],
     ];
     $role = auth('admin')->user()?->roleIn($currentStore);
 @endphp
@@ -101,7 +102,7 @@
                                         'bg-primary-50 text-primary-600' => ($notification->data['type'] ?? '') === 'new_order',
                                         'bg-amber-50 text-amber-600' => ($notification->data['type'] ?? '') !== 'new_order',
                                     ])>
-                                        <x-icon :name="($notification->data['type'] ?? '') === 'new_order' ? 'receipt' : 'layers'" class="size-4" />
+                                        <x-icon :name="match ($notification->data['type'] ?? '') { 'new_order' => 'receipt', 'billing' => 'tag', default => 'layers' }" class="size-4" />
                                     </span>
                                     <span class="min-w-0">
                                         <span class="block truncate text-sm font-medium">{{ $notification->data['title'] ?? 'Notification' }}</span>
@@ -140,6 +141,25 @@
                 <x-icon name="shield" class="size-4 shrink-0" />
                 {{ config('lavirax.name') }} support ({{ session('support_viewer') }}) is viewing this store as {{ auth('admin')->user()->name }}. Every action is real.
             </div>
+        @endif
+
+        {{-- Plan reminder, for people who can pay (owners) --}}
+        @if ($currentStore && Gate::allows('billing') && ! request()->routeIs('admin.billing.*'))
+            @php
+                $until = $currentStore->paidUntil();
+                $daysLeft = $until ? (int) ceil(now()->diffInDays($until, false)) : null;
+                $billingNotice = match (true) {
+                    $currentStore->status === \App\Enums\StoreStatus::Suspended => ['bg-red-600 text-white', 'Your shop is closed to customers because the plan is not paid.'],
+                    $currentStore->status === \App\Enums\StoreStatus::PastDue => ['bg-amber-500 text-white', 'Payment due: your shop closes on '.$until?->copy()->addDays(config('lavirax.grace_days'))->format('d M').' if no plan is paid.'],
+                    $daysLeft !== null && $daysLeft <= 3 => ['bg-amber-50 text-amber-900', ($currentStore->status === \App\Enums\StoreStatus::Trial ? 'Free trial' : 'Your plan').' ends '.($daysLeft < 1 ? 'today' : 'in '.$daysLeft.' '.Str::plural('day', $daysLeft)).'.'],
+                    default => null,
+                };
+            @endphp
+            @if ($billingNotice)
+                <a href="{{ route('admin.billing.index') }}" class="flex items-center gap-2 px-4 py-2 text-sm font-medium sm:px-6 {{ $billingNotice[0] }}">
+                    {{ $billingNotice[1] }} <span class="underline">Choose a plan</span>
+                </a>
+            @endif
         @endif
 
         <main class="p-4 sm:p-6 lg:p-8">

@@ -37,6 +37,8 @@
                 <dl class="mt-6 grid gap-3 border-t border-line/70 pt-5 text-sm sm:grid-cols-2">
                     <div><dt class="text-muted">Created</dt><dd>{{ $store->created_at->format('d M Y, h:i A') }}</dd></div>
                     <div><dt class="text-muted">Trial ends</dt><dd>{{ $store->trial_ends_at?->format('d M Y') ?? '—' }}</dd></div>
+                    <div><dt class="text-muted">Plan</dt><dd>{{ $store->plan?->name ?? '—' }} @if ($store->plan_ends_at)<span class="text-xs text-muted">(paid until {{ $store->plan_ends_at->format('d M Y') }})</span>@endif</dd></div>
+                    <div><dt class="text-muted">Invoices</dt><dd><a href="{{ route('super.invoices.index') }}" class="text-primary-700 hover:underline">{{ $invoiceCount }} total</a></dd></div>
                     <div><dt class="text-muted">Custom domain</dt><dd>{{ $store->custom_domain ?? '—' }} @if ($store->custom_domain)<span class="text-xs text-muted">({{ $store->domain_verified_at ? 'connected' : 'not connected' }})</span>@endif</dd></div>
                     <div><dt class="text-muted">Phone</dt><dd>{{ $store->setting('phone') ?? '—' }}</dd></div>
                 </dl>

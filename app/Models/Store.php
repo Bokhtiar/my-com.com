@@ -5,18 +5,21 @@ namespace App\Models;
 use App\Enums\StoreRole;
 use App\Enums\StoreStatus;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Carbon;
 
 class Store extends Model
 {
-    protected $fillable = ['name', 'subdomain', 'custom_domain', 'domain_verified_at', 'status', 'trial_ends_at', 'settings'];
+    protected $fillable = ['name', 'subdomain', 'custom_domain', 'domain_verified_at', 'status', 'trial_ends_at', 'plan_id', 'plan_ends_at', 'settings'];
 
     protected function casts(): array
     {
         return [
             'status' => StoreStatus::class,
             'trial_ends_at' => 'datetime',
+            'plan_ends_at' => 'datetime',
             'domain_verified_at' => 'datetime',
             'settings' => 'array',
         ];
@@ -30,6 +33,22 @@ class Store extends Model
     public function owners(): BelongsToMany
     {
         return $this->users()->wherePivot('role', StoreRole::Owner->value);
+    }
+
+    public function plan(): BelongsTo
+    {
+        return $this->belongsTo(Plan::class);
+    }
+
+    public function invoices(): HasMany
+    {
+        return $this->hasMany(Invoice::class);
+    }
+
+    /** When the trial or paid period ended (start of the grace days), or null while it still runs */
+    public function paidUntil(): ?Carbon
+    {
+        return $this->plan_id ? $this->plan_ends_at : $this->trial_ends_at;
     }
 
     public function products(): HasMany

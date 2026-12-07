@@ -13,6 +13,7 @@ use Illuminate\Support\Facades\Route;
 */
 
 Route::get('/', [HomeController::class, 'index'])->name('home');
+Route::get('pricing', [HomeController::class, 'pricing'])->name('pricing');
 
 Route::get('signup/check', [SignupController::class, 'check'])->middleware('throttle:60,1')->name('signup.check');
 

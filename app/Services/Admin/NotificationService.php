@@ -36,6 +36,7 @@ class NotificationService
         return match (true) {
             isset($data['order_id']) => route('admin.orders.show', $data['order_id']),
             isset($data['product_id']) => route('admin.stock.show', $data['product_id']),
+            ($data['type'] ?? null) === 'billing' => route('admin.billing.index'),
             default => route('admin.dashboard'),
         };
     }

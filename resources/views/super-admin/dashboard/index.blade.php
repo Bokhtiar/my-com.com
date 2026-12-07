@@ -23,6 +23,28 @@
         @endforeach
     </div>
 
+    @php $maxIncome = max(1, $income->max('total')); @endphp
+    <x-card class="mt-6">
+        <div class="flex flex-wrap items-center gap-3">
+            <div class="flex-1">
+                <p class="text-sm text-muted">{{ config('lavirax.name') }} income · this month</p>
+                <p class="text-2xl font-bold">{{ config('shop.currency_symbol') }}{{ number_format($income->first()['total']) }}</p>
+            </div>
+            @if ($pendingInvoices > 0)
+                <x-button :href="route('super.invoices.index', ['status' => 'pending'])" size="sm" variant="accent">{{ $pendingInvoices }} {{ Str::plural('payment', $pendingInvoices) }} to check</x-button>
+            @endif
+        </div>
+        <div class="mt-5 grid grid-cols-6 items-end gap-3" style="height: 9rem">
+            @foreach ($income->reverse() as $row)
+                <div class="flex h-full flex-col justify-end text-center" title="{{ $row['count'] }} paid {{ Str::plural('invoice', $row['count']) }}">
+                    <p class="mb-1 text-[11px] font-semibold">{{ $row['total'] > 0 ? number_format($row['total']) : '' }}</p>
+                    <div class="rounded-t-md bg-primary-500" style="height: {{ max(2, round($row['total'] / $maxIncome * 100)) }}%"></div>
+                    <p class="mt-1.5 text-xs text-muted">{{ $row['month']->format('M') }}</p>
+                </div>
+            @endforeach
+        </div>
+    </x-card>
+
     <div class="mt-6 grid gap-6 xl:grid-cols-2">
         <x-card padding="p-0" class="overflow-hidden">
             <p class="border-b border-line/70 px-5 py-4 font-semibold">Newest stores</p>

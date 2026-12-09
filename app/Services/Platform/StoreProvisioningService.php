@@ -13,38 +13,51 @@ use App\Models\Product;
 use App\Models\Store;
 use App\Models\User;
 use App\Services\Admin\StockService;
-use App\Services\PlaceholderImageService;
 use App\Tenancy\CurrentStore;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 /**
  * Opens a new store: the store row, its owner, default settings, a 14-day trial
- * and a few sample products (marked is_sample) so the shop does not start empty.
+ * and sample categories/products (marked is_sample) so the shop does not start empty.
+ *
+ * The sample pictures are shared by every store: storage/app/public/sample/
+ * (category-1…5.webp, product-01…15.webp, banner.webp). Nothing is copied per store,
+ * and ImageService never deletes them. Swap a file to change it for all new and existing shops.
  */
 class StoreProvisioningService
 {
-    /** [name, colors] */
-    private const CATEGORIES = [
-        ['Clothing', ['#e3eeeb', '#31655b']],
-        ['Accessories', ['#f6e6df', '#b94f20']],
-        ['Home & Living', ['#efe9dc', '#7a6232']],
-    ];
+    /** Shared sample pictures, relative to the public disk */
+    public const SAMPLE_FOLDER = 'sample';
 
-    /** [name, category index, price, discount, stock, tag, sizes, colors] */
+    /** Category names; picture: sample/category-{n}.webp (n = position, from 1) */
+    private const CATEGORIES = ['Clothing', 'Accessories', 'Home & Living', 'Beauty & Care', 'Gadgets'];
+
+    /**
+     * [name, category index, price, discount, stock, tag, sizes, colors];
+     * picture: sample/product-{nn}.webp (nn = position, 01…15)
+     */
     private const PRODUCTS = [
         ['Classic Cotton T-Shirt', 0, 650, 550, 40, 'flash_sale', ['M', 'L', 'XL'], ['White', 'Black']],
         ['Denim Jacket', 0, 2450, null, 15, 'new_arrival', ['M', 'L', 'XL'], []],
+        ['Cotton Panjabi', 0, 1650, 1450, 20, 'best_seller', ['M', 'L', 'XL'], ['White', 'Sky Blue']],
         ['Leather Wallet', 1, 890, 750, 25, 'best_seller', [], ['Brown', 'Black']],
         ['Everyday Backpack', 1, 1850, null, 12, 'featured', [], ['Black', 'Grey']],
+        ['Classic Wrist Watch', 1, 2200, 1990, 10, 'flash_sale', [], ['Silver', 'Black']],
         ['Ceramic Mug', 2, 450, null, 50, 'new_arrival', [], []],
         ['Cotton Cushion Cover', 2, 550, 450, 30, 'best_seller', [], []],
+        ['Scented Candle', 2, 380, null, 35, 'featured', [], []],
+        ['Herbal Face Wash', 3, 320, 280, 45, 'flash_sale', [], []],
+        ['Aloe Vera Gel', 3, 290, null, 40, 'new_arrival', [], []],
+        ['Coconut Hair Oil', 3, 260, null, 60, 'best_seller', [], []],
+        ['Wireless Earbuds', 4, 1990, 1690, 18, 'featured', [], ['Black', 'White']],
+        ['Power Bank 10000mAh', 4, 1450, null, 22, 'new_arrival', [], []],
+        ['Phone Stand', 4, 350, 299, 50, 'flash_sale', [], []],
     ];
 
     public function __construct(
         private CurrentStore $current,
         private StockService $stock,
-        private PlaceholderImageService $placeholders,
     ) {}
 
     public function create(User $owner, string $name, string $subdomain): Store
@@ -72,12 +85,12 @@ class StoreProvisioningService
 
     private function addSampleData(Store $store): void
     {
-        $folder = "stores/{$store->id}/sample";
+        $folder = self::SAMPLE_FOLDER;
 
-        $categories = collect(self::CATEGORIES)->map(fn ($row, $i) => Category::create([
-            'name' => $row[0],
-            'slug' => Str::slug($row[0]),
-            'image' => $this->placeholders->make("{$folder}/category-{$i}.svg", 600, 600, $row[1], $row[0], 'category'),
+        $categories = collect(self::CATEGORIES)->map(fn ($name, $i) => Category::create([
+            'name' => $name,
+            'slug' => Str::slug($name),
+            'image' => "{$folder}/category-".($i + 1).'.webp',
             'sort_order' => $i,
             'is_sample' => true,
         ]));
@@ -98,7 +111,7 @@ class StoreProvisioningService
             ]);
 
             $product->images()->create([
-                'path' => $this->placeholders->make("{$folder}/product-{$i}.svg", 800, 800, self::CATEGORIES[$cat][1], $name),
+                'path' => sprintf('%s/product-%02d.webp', $folder, $i + 1),
                 'sort_order' => 0,
             ]);
 
@@ -110,7 +123,7 @@ class StoreProvisioningService
             'subtitle' => 'Sample banner — change it from Admin → Banners',
             'button_text' => 'Shop now',
             'link' => '/products',
-            'image' => $this->placeholders->make("{$folder}/banner.svg", 1600, 600, ['#d7e9e4', '#82b7ab'], '', 'banner'),
+            'image' => "{$folder}/banner.webp",
             'is_sample' => true,
         ]);
     }

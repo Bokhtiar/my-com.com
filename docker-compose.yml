@@ -53,20 +53,6 @@ services:
              php artisan schedule:work"
     restart: unless-stopped
 
-  # Local S3 (SeaweedFS; stands in for AWS S3) at http://localhost:9010.
-  # Keys and "anyone can read the lavirax bucket" are in docker/seaweedfs/s3.json.
-  # Make the bucket once: php artisan lavirax:storage-setup
-  s3:
-    image: chrislusf/seaweedfs:latest
-    container_name: my-ecom-s3
-    command: server -dir=/data -ip.bind=0.0.0.0 -s3 -s3.port=8333 -s3.config=/etc/seaweedfs/s3.json
-    ports:
-      - "${FORWARD_S3_PORT:-9010}:8333"
-    volumes:
-      - s3-data:/data
-      - ./docker/seaweedfs/s3.json:/etc/seaweedfs/s3.json:ro
-    restart: unless-stopped
-
   mysql:
     image: mysql:8.0
     container_name: my-ecom-mysql
@@ -88,4 +74,3 @@ services:
 
 volumes:
   mysql-data:
-  s3-data:

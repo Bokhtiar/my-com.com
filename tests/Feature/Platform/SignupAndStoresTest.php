@@ -73,14 +73,18 @@ class SignupAndStoresTest extends TestCase
         $this->assertSame('rahim@example.com', $store->setting('email'));
 
         // Sample shop, only in the new store
-        $this->assertSame(6, Product::where('store_id', $store->id)->where('is_sample', true)->count());
-        $this->assertSame(3, Category::where('store_id', $store->id)->count());
+        $this->assertSame(15, Product::where('store_id', $store->id)->where('is_sample', true)->count());
+        $this->assertSame(5, Category::where('store_id', $store->id)->count());
         $this->assertSame(1, Banner::where('store_id', $store->id)->count());
         $this->assertSame(0, Product::where('store_id', $this->store->id)->count());
-        $sample = Product::where('store_id', $store->id)->first();
+        $sample = Product::where('store_id', $store->id)->firstWhere('name', 'Classic Cotton T-Shirt');
         $this->assertGreaterThan(0, $sample->stock);
         $this->assertSame(1, $sample->stockLogs()->count());
-        Storage::disk('public')->assertExists($sample->images()->first()->path);
+        // Pictures point at the shared sample folder (storage/app/public/sample, in git)
+        $this->assertSame('sample/product-01.webp', $sample->images()->first()->path);
+        $this->assertSame('sample/category-5.webp', Category::where('store_id', $store->id)->firstWhere('name', 'Gadgets')->image);
+        $this->assertSame('sample/banner.webp', Banner::where('store_id', $store->id)->first()->image);
+        $this->assertFileExists(storage_path('app/public/sample/product-15.webp'));
 
         // Straight into the new store's setup wizard, already logged in there
         $link = $response->headers->get('Location');

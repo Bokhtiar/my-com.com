@@ -12,7 +12,6 @@ PC-te shudhu Docker lagbe — PHP, Composer, MySQL install korte hobe na.
 docker compose up -d --build
 docker compose exec app php artisan migrate --seed
 docker compose exec app php artisan storage:link
-docker compose exec app php artisan lavirax:storage-setup   # S3 bucket (FILESYSTEM_DISK=s3 hole)
 docker compose exec app npm run build
 ```
 
@@ -22,7 +21,6 @@ docker compose exec app npm run build
 | `mysql` | Database |
 | `queue` | Background kaj: owner-er email ar bell notification (`queue:work`) |
 | `scheduler` | `lavirax:billing` protidin 09:00, `lavirax:check-domains` protita 10 minute (`schedule:work`) |
-| `s3` | Local S3 (SeaweedFS), http://localhost:9010. AWS S3-er moto kaj kore |
 
 | Ki | Kothay |
 | --- | --- |
@@ -32,7 +30,7 @@ docker compose exec app npm run build
 | Super admin (Lavirax staff) | http://localhost:8001/platform (`lavirax@superadmin.com` / `password`) |
 | MySQL (PC theke, jemon TablePlus) | `localhost:3308`, db `my_ecom`, user `my_ecom`, password `secret` |
 
-Port `.env`-e `APP_PORT`, `FORWARD_DB_PORT` ar `FORWARD_S3_PORT` diye bodlano jay (8000/3306 ei PC-te onno project use korche).
+Port `.env`-e `APP_PORT` ar `FORWARD_DB_PORT` diye bodlano jay (8000/3306 ei PC-te onno project use korche).
 
 `*.localhost` Chrome/Firefox nijei PC-te niye ashe, tai subdomain-er jonno `/etc/hosts`-e kichu lagbe na.
 
@@ -126,7 +124,7 @@ Admin → **Staff** page (shudhu owner dekhe). Owner email diye manager ba staff
 2. Signup holei dokan toiri hoy:
    - Owner hishebe account toiri hoy.
    - 14 din trial shuru hoy.
-   - **Sample data** boshe: 3-ta category, 6-ta product (stock shoho), 1-ta banner (`is_sample = true`).
+   - **Sample data** boshe: 5-ta category, 15-ta product (stock shoho), 1-ta banner (`is_sample = true`). Picture shob dokan share kore (niche "Sample picture" dekhun).
 3. Sathe sathe notun dokaner admin-e chole jay, ager thekei login kora obosthay. Setup wizard (`/admin/welcome`):
    - Look: description, logo, color
    - Contact ar delivery charge
@@ -216,24 +214,13 @@ Admin → **Settings** (shudhu owner):
 
 Protita change `stock_logs`-e thake (admin → Stock → History). `orders.stock_deducted_at` diye ekta order-er stock kokhono dui bar kome ba ferot ashe na. Status: Pending → Confirmed → Shipped → Delivered (Delivered hole COD "Paid"); Delivered-er por ar change hoy na.
 
-## Image kothay thake (S3)
+## Image kothay thake
 
-Prottek dokaner file nijer folder-e: `stores/{store id}/products/…`, `…/logo/…`, `…/demo/…`, `…/sample/…`. Kon disk-e thakbe `.env`-er `FILESYSTEM_DISK` thik kore:
+Shob image ei server-er disk-e: `storage/app/public/stores/{store id}/…` (`products/`, `logo/`, `demo/`). Link `/storage/…` (`php artisan storage:link` ekbar chalate hobe). `.env`-e `FILESYSTEM_DISK=public`.
 
-| `FILESYSTEM_DISK` | Kothay | Link |
-| --- | --- | --- |
-| `public` | `storage/app/public` (ei server) | `/storage/…` |
-| `s3` | S3 bucket | `AWS_URL/…` |
+**Sample picture (shob notun dokan share kore):** `storage/app/public/sample/` — `category-1…5.webp`, `product-01…15.webp`, `banner.webp` (git-e ache). Kono dokane copy hoy na, database-e shudhu path thake. Owner sample product/category muchle ba picture bodlale ei file delete hoy na: `ImageService` shudhu oi dokaner `stores/{id}/…` file muche. Picture bodlate eki naam-e notun file rakhun (product 800×800, category 600×600, banner 1600×600, WebP). Kon number kon product: `StoreProvisioningService`-er `PRODUCTS` list-er kromo.
 
-**Local:** `s3` container (SeaweedFS). MinIO-r Docker image 2025 theke ar pawa jay na, tai SeaweedFS. Key `docker/seaweedfs/s3.json`-e, `.env`-er `AWS_*`-er sathe mile. Bucket-er file je keu porte pare, kintu likhte pare shudhu app.
-
-**AWS-e jete (live):**
-1. AWS-e bucket banan. Bucket policy-te `s3:GetObject` public din, ba CloudFront lagan.
-2. IAM user-er key `.env`-e: `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_DEFAULT_REGION` (jemon `ap-southeast-1`), `AWS_BUCKET`.
-3. `AWS_ENDPOINT` muchun. `AWS_USE_PATH_STYLE_ENDPOINT=false`. `AWS_URL=https://<bucket>.s3.<region>.amazonaws.com` (ba CloudFront address).
-4. `php artisan config:clear`, tarpor `php artisan lavirax:storage-setup` (bucket thik ache kina dekhe). Server-e ager file thakle `php artisan lavirax:copy-media public s3`.
-
-Disk bodlanor age `php artisan lavirax:copy-media {from} {to}` diye `stores/` copy korun (je file ache sheta skip hoy, abar chalano jay).
+VPS-e backup nite `storage/app/public` folder-ta database-er sathe copy korun.
 
 ## Rate limit
 

@@ -6,7 +6,6 @@ use App\Models\Category;
 use App\Models\Product;
 use App\Notifications\Admin\StoreNotification;
 use App\Services\ImageService;
-use App\Services\Platform\MediaCopyService;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -36,29 +35,13 @@ class InfrastructureTest extends TestCase
 
     public function test_images_go_to_the_default_disk_in_the_stores_folder(): void
     {
-        config(['filesystems.default' => 's3']);
-        Storage::fake('s3');
+        config(['filesystems.default' => 'public']);
+        Storage::fake('public');
 
         $path = app(ImageService::class)->store(UploadedFile::fake()->image('a.jpg'), 'products');
 
         $this->assertStringStartsWith("stores/{$this->store->id}/products/", $path);
-        Storage::disk('s3')->assertExists($path);
-    }
-
-    public function test_copy_media_to_another_disk_skips_files_already_there(): void
-    {
-        Storage::fake('public');
-        Storage::fake('s3');
-        Storage::disk('public')->put('stores/1/products/a.jpg', 'A');
-        Storage::disk('public')->put('stores/2/logo/b.png', 'B');
-        Storage::disk('public')->put('outside/c.txt', 'C');
-        Storage::disk('s3')->put('stores/2/logo/b.png', 'old');
-
-        $this->assertSame(['copied' => 1, 'skipped' => 1], app(MediaCopyService::class)->copy('public', 's3'));
-        $this->assertSame('A', Storage::disk('s3')->get('stores/1/products/a.jpg'));
-        Storage::disk('s3')->assertMissing('outside/c.txt');
-
-        $this->artisan('lavirax:copy-media public s3')->expectsOutput('Copied 0 file(s), 2 already there.');
+        Storage::disk('public')->assertExists($path);
     }
 
     public function test_owner_messages_go_through_the_queue_and_new_products_still_work(): void

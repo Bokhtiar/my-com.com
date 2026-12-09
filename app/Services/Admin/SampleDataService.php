@@ -22,8 +22,9 @@ class SampleDataService
     }
 
     /**
-     * Deletes all sample rows and their pictures. A sample category the owner has
-     * put own products into is kept (and is no longer marked as sample).
+     * Deletes all sample rows. A sample category the owner has put own products into
+     * is kept (and is no longer marked as sample). The shared pictures (sample/…) stay;
+     * stores/{id}/sample is only there in stores opened before they were shared.
      */
     public function remove(): void
     {

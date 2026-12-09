@@ -8,6 +8,7 @@ use App\Models\Category;
 use App\Models\Product;
 use App\Models\Store;
 use App\Models\User;
+use App\Services\ImageService;
 use App\Services\Platform\StoreProvisioningService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Storage;
@@ -82,6 +83,7 @@ class OnboardingTest extends TestCase
         $clothing = Category::firstWhere('name', 'Clothing');
         $mine = Product::create(['category_id' => $clothing->id, 'name' => 'My Panjabi', 'slug' => 'my-panjabi', 'price' => 1500]);
         $sampleFile = Product::where('is_sample', true)->first()->images()->first()->path;
+        Storage::disk('public')->put($sampleFile, 'shared');
 
         $this->delete(route('admin.sample-data.destroy'))->assertSessionHas('success');
 
@@ -89,10 +91,31 @@ class OnboardingTest extends TestCase
         $this->assertSame(['Clothing'], Category::pluck('name')->all());
         $this->assertFalse($clothing->fresh()->is_sample);
         $this->assertSame(0, Banner::count());
-        Storage::disk('public')->assertMissing($sampleFile);
+        Storage::disk('public')->assertExists($sampleFile); // shared by all shops, never deleted
         $this->assertModelExists($mine);
 
         $this->get(route('admin.dashboard'))->assertDontSee('Your shop shows sample products');
+    }
+
+    public function test_deleting_a_sample_product_keeps_the_shared_picture(): void
+    {
+        $product = Product::firstWhere('name', 'Ceramic Mug');
+        $shared = $product->images()->first()->path;
+        Storage::disk('public')->put($shared, 'shared');
+        Storage::disk('public')->put('stores/999/logo/other.png', 'other shop');
+        Storage::disk('public')->put("stores/{$this->shop->id}/logo/mine.png", 'mine');
+
+        $this->delete(route('admin.products.destroy', $product))->assertRedirect();
+
+        $this->assertModelMissing($product);
+        Storage::disk('public')->assertExists($shared);
+
+        // Only this store's own files are ever deleted
+        $images = app(ImageService::class);
+        $images->delete('stores/999/logo/other.png');
+        $images->delete("stores/{$this->shop->id}/logo/mine.png");
+        Storage::disk('public')->assertExists('stores/999/logo/other.png');
+        Storage::disk('public')->assertMissing("stores/{$this->shop->id}/logo/mine.png");
     }
 
     public function test_removing_samples_does_not_touch_another_store(): void
@@ -103,6 +126,6 @@ class OnboardingTest extends TestCase
 
         $all = Product::withoutGlobalScope('store');
         $this->assertSame(0, (clone $all)->where('store_id', $this->shop->id)->count());
-        $this->assertSame(6, (clone $all)->where('store_id', $other->id)->count());
+        $this->assertSame(15, (clone $all)->where('store_id', $other->id)->count());
     }
 }

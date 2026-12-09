@@ -39,13 +39,11 @@ class ProductTest extends TestCase
             'stock' => 10,
             'low_stock_threshold' => 3,
             'offer_tag' => 'flash_sale',
-            'sizes' => 'M, L, , XL, L',
-            'colors' => '',
             'is_active' => '1',
         ], $overrides);
     }
 
-    public function test_create_product_with_images_variants_tag_and_opening_stock(): void
+    public function test_create_product_with_images_tag_and_opening_stock(): void
     {
         $this->get(route('admin.products.create'))->assertOk();
 
@@ -58,7 +56,7 @@ class ProductTest extends TestCase
 
         $this->assertSame('cotton-panjabi', $product->slug);
         $this->assertSame(OfferTag::FlashSale, $product->offer_tag);
-        $this->assertSame(['sizes' => ['M', 'L', 'XL']], $product->variants);
+        $this->assertFalse($product->has_variants);
         $this->assertSame(10, $product->stock);
         $this->assertCount(2, $product->images);
         $this->assertSame(StockLogType::Add, $product->stockLogs()->first()->type);

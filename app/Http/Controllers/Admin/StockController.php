@@ -31,7 +31,7 @@ class StockController extends Controller
     public function show(Product $product): View
     {
         return view('admin.stock.show', [
-            'product' => $product->load('mainImage', 'category:id,name'),
+            'product' => $product->load('mainImage', 'category:id,name', 'productVariants'),
             'logs' => $this->stock->history($product),
         ]);
     }
@@ -39,9 +39,14 @@ class StockController extends Controller
     public function adjust(AdjustStockRequest $request, Product $product): RedirectResponse
     {
         $data = $request->validated();
-        $updated = $this->stock->manualAdjust($product, $data['direction'], (int) $data['quantity'], $data['note'] ?? null, $request->user('admin'));
+        // Only a variant of this product (404 otherwise)
+        $variant = $product->has_variants ? $product->productVariants()->findOrFail($data['variant_id']) : null;
 
-        return back()->with('success', "{$product->name}: stock is now {$updated->stock}.");
+        $updated = $this->stock->manualAdjust($product, $data['direction'], (int) $data['quantity'], $data['note'] ?? null, $request->user('admin'), $variant);
+
+        return back()->with('success', $variant
+            ? "{$product->name} ({$variant->label()}): stock is now {$variant->stock}."
+            : "{$product->name}: stock is now {$updated->stock}.");
     }
 
     public function threshold(UpdateThresholdRequest $request, Product $product): RedirectResponse

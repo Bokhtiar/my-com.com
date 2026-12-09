@@ -19,6 +19,7 @@ class ProductService
         private PlanLimitService $limits,
         private SlugService $slugs,
         private StockService $stock,
+        private ProductVariantService $variants,
     ) {}
 
     /**
@@ -49,10 +50,14 @@ class ProductService
                 'stock' => 0,
             ]);
 
-            // Opening stock goes through StockService so it shows in the stock log
-            $this->stock->adjust($product, (int) $data['stock'], StockLogType::Add, 'Opening stock', $admin);
-
             $this->addImages($product, $data['images'] ?? []);
+
+            if ($this->wantsVariants($data)) {
+                $this->variants->save($product, ProductVariantService::parseOptions($data['options']), $data['variants'] ?? [], $admin);
+            } else {
+                // Opening stock goes through StockService so it shows in the stock log
+                $this->stock->adjust($product, (int) $data['stock'], StockLogType::Add, 'Opening stock', $admin);
+            }
 
             return $product;
         });
@@ -68,16 +73,27 @@ class ProductService
             }
 
             $product->update($attributes);
+            $this->addImages($product, $data['images'] ?? []);
+
+            if ($this->wantsVariants($data)) {
+                $this->variants->save($product, ProductVariantService::parseOptions($data['options']), $data['variants'] ?? [], $admin);
+
+                return $product;
+            }
+
+            // Variants turned off: the product starts again from 0, the form's number is added
+            $original = $product->has_variants ? 0 : (int) ($data['stock_original'] ?? $product->stock);
+            if ($product->has_variants) {
+                $this->variants->turnOff($product, $admin);
+            }
 
             // Only the amount the admin changed in the form is applied, so orders placed
             // while the form was open are not undone ("stock_original" = value shown in the form)
-            $change = (int) $data['stock'] - (int) ($data['stock_original'] ?? $product->stock);
+            $change = (int) $data['stock'] - $original;
             if ($change !== 0) {
                 $type = $change > 0 ? StockLogType::Add : StockLogType::Remove;
                 $this->stock->adjust($product, $change, $type, 'Edited from product form', $admin);
             }
-
-            $this->addImages($product, $data['images'] ?? []);
 
             return $product;
         });
@@ -130,13 +146,14 @@ class ProductService
         }
     }
 
+    private function wantsVariants(array $data): bool
+    {
+        return (bool) ($data['has_variants'] ?? false);
+    }
+
+    /** Old size/color lists ("variants" column) are left as they are; variants replace them */
     private function fields(array $data): array
     {
-        $variants = array_filter([
-            'sizes' => $this->splitList($data['sizes'] ?? null),
-            'colors' => $this->splitList($data['colors'] ?? null),
-        ]);
-
         return [
             'category_id' => $data['category_id'],
             'name' => $data['name'],
@@ -146,19 +163,7 @@ class ProductService
             'discount_price' => filled($data['discount_price'] ?? null) ? $data['discount_price'] : null,
             'low_stock_threshold' => $data['low_stock_threshold'],
             'offer_tag' => $data['offer_tag'] ?? null,
-            'variants' => $variants ?: null,
             'is_active' => (bool) ($data['is_active'] ?? false),
         ];
-    }
-
-    /** "S, M, L" → ["S", "M", "L"] */
-    private function splitList(?string $value): array
-    {
-        return collect(explode(',', (string) $value))
-            ->map(fn ($v) => trim($v))
-            ->filter()
-            ->unique()
-            ->values()
-            ->all();
     }
 }

@@ -9,6 +9,7 @@ use App\Models\Product;
 use App\Models\ProductImage;
 use App\Services\Admin\CategoryService;
 use App\Services\Admin\ProductService;
+use App\Services\Admin\ProductVariantService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -18,6 +19,7 @@ class ProductController extends Controller
     public function __construct(
         private ProductService $products,
         private CategoryService $categories,
+        private ProductVariantService $variants,
     ) {}
 
     public function index(Request $request): View
@@ -31,8 +33,11 @@ class ProductController extends Controller
 
     public function create(): View
     {
+        $product = new Product(['is_active' => true, 'stock' => 0, 'low_stock_threshold' => 5]);
+
         return view('admin.products.form', [
-            'product' => new Product(['is_active' => true, 'stock' => 0, 'low_stock_threshold' => 5]),
+            'product' => $product,
+            'variantForm' => $this->variants->formState($product),
             'categoryOptions' => $this->categories->options(),
             'tagOptions' => $this->tagOptions(),
         ]);
@@ -49,6 +54,7 @@ class ProductController extends Controller
     {
         return view('admin.products.form', [
             'product' => $product->load('images'),
+            'variantForm' => $this->variants->formState($product),
             'categoryOptions' => $this->categories->options(),
             'tagOptions' => $this->tagOptions(),
         ]);

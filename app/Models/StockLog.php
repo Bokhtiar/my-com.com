@@ -11,7 +11,7 @@ class StockLog extends Model
 {
     use BelongsToStore;
 
-    protected $fillable = ['product_id', 'user_id', 'order_id', 'type', 'quantity', 'stock_after', 'note'];
+    protected $fillable = ['product_id', 'variant_id', 'variant_name', 'user_id', 'order_id', 'type', 'quantity', 'stock_after', 'note'];
 
     protected function casts(): array
     {
@@ -25,6 +25,11 @@ class StockLog extends Model
     public function product(): BelongsTo
     {
         return $this->belongsTo(Product::class);
+    }
+
+    public function variant(): BelongsTo
+    {
+        return $this->belongsTo(ProductVariant::class, 'variant_id')->withTrashed();
     }
 
     public function user(): BelongsTo

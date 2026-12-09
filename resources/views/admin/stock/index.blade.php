@@ -54,6 +54,12 @@
                     </thead>
                     <tbody class="divide-y divide-line/60">
                         @foreach ($products as $product)
+                            @php
+                                $variants = $product->has_variants ? $product->productVariants : collect();
+                                $low = $product->has_variants
+                                    ? $variants->where('is_active', true)->contains(fn ($v) => $v->isLow($product))
+                                    : $product->stock <= $product->low_stock_threshold;
+                            @endphp
                             <tr class="hover:bg-canvas/60">
                                 <td class="px-5 py-3">
                                     <div class="flex items-center gap-3">
@@ -64,7 +70,10 @@
                                         @endif
                                         <div class="min-w-0">
                                             <p class="max-w-56 truncate font-medium">{{ $product->name }}</p>
-                                            <p class="text-xs text-muted">{{ $product->category?->name }}</p>
+                                            <p class="text-xs text-muted">
+                                                {{ $product->category?->name }}
+                                                @if ($product->has_variants) · {{ $variants->count() }} variants @endif
+                                            </p>
                                         </div>
                                     </div>
                                 </td>
@@ -72,9 +81,10 @@
                                     <span @class([
                                         'inline-flex min-w-12 justify-center rounded-lg px-2.5 py-1 text-base font-bold',
                                         'bg-red-50 text-red-700' => $product->stock === 0,
-                                        'bg-amber-50 text-amber-700' => $product->stock > 0 && $product->stock <= $product->low_stock_threshold,
-                                        'text-ink' => $product->stock > $product->low_stock_threshold,
+                                        'bg-amber-50 text-amber-700' => $product->stock > 0 && $low,
+                                        'text-ink' => $product->stock > 0 && ! $low,
                                     ])>{{ $product->stock }}</span>
+                                    @if ($product->has_variants)<span class="block text-[11px] text-muted">total</span>@endif
                                 </td>
                                 <td class="px-5 py-3">
                                     <form method="POST" action="{{ route('admin.stock.threshold', $product) }}" class="flex items-center gap-1" x-data="{ changed: false }">
@@ -83,22 +93,39 @@
                                             class="form-control w-20 px-2.5 py-1.5" aria-label="Low-stock alert for {{ $product->name }}">
                                         <button type="submit" x-show="changed" x-cloak class="rounded-lg bg-primary-50 px-2 py-1.5 text-xs font-semibold text-primary-700 hover:bg-primary-100">Save</button>
                                     </form>
+                                    @if ($product->has_variants)<span class="block text-[11px] text-muted">for each variant</span>@endif
                                 </td>
                                 <td class="px-5 py-3">
-                                    <form method="POST" action="{{ route('admin.stock.adjust', $product) }}" class="flex items-center gap-1.5">
-                                        @csrf
-                                        <input type="number" name="quantity" min="1" required placeholder="Qty" class="form-control w-20 px-2.5 py-1.5" aria-label="Quantity for {{ $product->name }}">
-                                        <input type="text" name="note" placeholder="Note (optional)" class="form-control hidden w-36 px-2.5 py-1.5 xl:block" aria-label="Note">
-                                        <button type="submit" name="direction" value="add" title="Add to stock"
-                                            class="rounded-lg bg-emerald-50 p-2 text-emerald-700 transition hover:bg-emerald-100"><x-icon name="plus" class="size-4" /></button>
-                                        <button type="submit" name="direction" value="remove" title="Remove from stock"
-                                            class="rounded-lg bg-red-50 p-2 text-red-600 transition hover:bg-red-100"><x-icon name="minus" class="size-4" /></button>
-                                    </form>
+                                    @if ($product->has_variants)
+                                        <span class="text-xs text-muted">Change each variant below</span>
+                                    @else
+                                        @include('admin.stock.partials.adjust-form', ['variant' => null])
+                                    @endif
                                 </td>
                                 <td class="px-5 py-3 text-right">
                                     <a href="{{ route('admin.stock.show', $product) }}" class="text-xs font-semibold whitespace-nowrap text-primary-700 hover:underline">History</a>
                                 </td>
                             </tr>
+                            @foreach ($variants as $variant)
+                                <tr @class(['bg-canvas/40', 'opacity-60' => ! $variant->is_active])>
+                                    <td class="py-2 pr-5 pl-[4.75rem]">
+                                        <span class="font-medium">{{ $variant->label() }}</span>
+                                        @if ($variant->sku)<span class="text-xs text-muted"> · {{ $variant->sku }}</span>@endif
+                                        @unless ($variant->is_active)<x-badge class="ml-1">Off</x-badge>@endunless
+                                    </td>
+                                    <td class="px-5 py-2">
+                                        <span @class([
+                                            'inline-flex min-w-10 justify-center rounded-lg px-2 py-0.5 font-bold',
+                                            'bg-red-50 text-red-700' => $variant->stock === 0,
+                                            'bg-amber-50 text-amber-700' => $variant->stock > 0 && $variant->isLow($product),
+                                            'text-ink' => ! $variant->isLow($product),
+                                        ])>{{ $variant->stock }}</span>
+                                    </td>
+                                    <td class="px-5 py-2"></td>
+                                    <td class="px-5 py-2">@include('admin.stock.partials.adjust-form', ['variant' => $variant])</td>
+                                    <td class="px-5 py-2"></td>
+                                </tr>
+                            @endforeach
                         @endforeach
                     </tbody>
                 </table>

@@ -20,12 +20,26 @@
                 </div>
             </div>
             <div class="grid grid-cols-2 gap-3 text-center">
-                <div class="rounded-xl bg-canvas p-3"><p class="text-xs text-muted">In stock</p><p class="text-2xl font-bold">{{ $product->stock }}</p></div>
+                <div class="rounded-xl bg-canvas p-3"><p class="text-xs text-muted">In stock{{ $product->has_variants ? ' (total)' : '' }}</p><p class="text-2xl font-bold">{{ $product->stock }}</p></div>
                 <div class="rounded-xl bg-canvas p-3"><p class="text-xs text-muted">Alert at</p><p class="text-2xl font-bold">{{ $product->low_stock_threshold }}</p></div>
             </div>
+            @if ($product->has_variants)
+                <ul class="divide-y divide-line/60 rounded-xl border border-line/70 text-sm">
+                    @foreach ($product->productVariants as $variant)
+                        <li @class(['flex items-center justify-between px-3 py-2', 'opacity-60' => ! $variant->is_active])>
+                            <span>{{ $variant->label() }} @unless ($variant->is_active)<span class="text-xs text-muted">(off)</span>@endunless</span>
+                            <span @class(['font-bold', 'text-red-600' => $variant->stock === 0, 'text-amber-600' => $variant->stock > 0 && $variant->isLow($product)])>{{ $variant->stock }}</span>
+                        </li>
+                    @endforeach
+                </ul>
+            @endif
             <form method="POST" action="{{ route('admin.stock.adjust', $product) }}" class="space-y-3 border-t border-line/70 pt-5">
                 @csrf
                 <p class="text-sm font-semibold">Adjust stock</p>
+                @if ($product->has_variants)
+                    <x-select name="variant_id" label="Variant" :options="$product->productVariants->mapWithKeys(fn ($v) => [$v->id => $v->label().' ('.$v->stock.')'])"
+                        placeholder="Choose variant" required />
+                @endif
                 <x-input name="quantity" type="number" min="1" label="Quantity" required />
                 <x-input name="note" label="Note" placeholder="e.g. New shipment, damaged item" />
                 <div class="grid grid-cols-2 gap-2">
@@ -44,6 +58,7 @@
                         <thead class="border-b border-line/70 bg-canvas text-xs tracking-wide text-muted uppercase">
                             <tr>
                                 <th class="px-5 py-3 font-semibold">When</th>
+                                @if ($product->has_variants)<th class="px-5 py-3 font-semibold">Variant</th>@endif
                                 <th class="px-5 py-3 font-semibold">Change</th>
                                 <th class="px-5 py-3 font-semibold">After</th>
                                 <th class="px-5 py-3 font-semibold">Reason</th>
@@ -53,6 +68,7 @@
                             @foreach ($logs as $log)
                                 <tr>
                                     <td class="px-5 py-3 text-xs whitespace-nowrap text-muted">{{ $log->created_at->format('d M Y, h:i A') }}</td>
+                                    @if ($product->has_variants)<td class="px-5 py-3 whitespace-nowrap">{{ $log->variant_name ?? '—' }}</td>@endif
                                     <td @class(['px-5 py-3 font-bold', 'text-emerald-600' => $log->quantity > 0, 'text-red-600' => $log->quantity < 0])>
                                         {{ $log->quantity > 0 ? '+' : '' }}{{ $log->quantity }}
                                     </td>

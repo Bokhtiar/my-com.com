@@ -1,0 +1,23 @@
+Sample pictures shared by every new shop. Free photos from Pexels (https://www.pexels.com/license/), cropped and saved as WebP.
+
+product-01.webp  https://www.pexels.com/photo/11671964/
+product-02.webp  https://www.pexels.com/photo/16428734/
+product-03.webp  https://www.pexels.com/photo/8596868/
+product-04.webp  https://www.pexels.com/photo/11676702/
+product-05.webp  https://www.pexels.com/photo/41101589/
+product-06.webp  https://www.pexels.com/photo/16739804/
+product-07.webp  https://www.pexels.com/photo/6312237/
+product-08.webp  https://www.pexels.com/photo/11673765/
+product-09.webp  https://www.pexels.com/photo/10772216/
+product-10.webp  https://www.pexels.com/photo/5632323/
+product-11.webp  https://www.pexels.com/photo/1634502/
+product-12.webp  https://www.pexels.com/photo/7953254/
+product-13.webp  https://www.pexels.com/photo/7417547/
+product-14.webp  https://www.pexels.com/photo/14706040/
+product-15.webp  https://www.pexels.com/photo/4526428/
+category-1.webp  https://www.pexels.com/photo/3812433/
+category-2.webp  https://www.pexels.com/photo/1132269/
+category-3.webp  https://www.pexels.com/photo/4740484/
+category-4.webp  https://www.pexels.com/photo/4841273/
+category-5.webp  https://www.pexels.com/photo/2933604/
+banner.webp  https://www.pexels.com/photo/6956903/

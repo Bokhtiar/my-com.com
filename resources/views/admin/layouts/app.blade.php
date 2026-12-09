@@ -5,6 +5,8 @@
         ['label' => 'Orders', 'icon' => 'receipt', 'route' => 'admin.orders.index', 'match' => 'admin.orders.*', 'can' => 'orders'],
         ['label' => 'Products', 'icon' => 'box', 'route' => 'admin.products.index', 'match' => 'admin.products.*', 'can' => 'catalog'],
         ['label' => 'Categories', 'icon' => 'grid', 'route' => 'admin.categories.index', 'match' => 'admin.categories.*', 'can' => 'catalog'],
+        ['label' => 'Brands', 'icon' => 'award', 'route' => 'admin.brands.index', 'match' => 'admin.brands.*', 'can' => 'catalog'],
+        ['label' => 'Reviews', 'icon' => 'star', 'route' => 'admin.reviews.index', 'match' => 'admin.reviews.*', 'can' => 'catalog'],
         ['label' => 'Stock', 'icon' => 'layers', 'route' => 'admin.stock.index', 'match' => 'admin.stock.*', 'can' => 'stock'],
         ['label' => 'Banners', 'icon' => 'image', 'route' => 'admin.banners.index', 'match' => 'admin.banners.*', 'can' => 'catalog'],
         ['label' => 'Staff', 'icon' => 'users', 'route' => 'admin.staff.index', 'match' => 'admin.staff.*', 'can' => 'staff'],

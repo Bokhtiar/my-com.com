@@ -156,6 +156,7 @@ class ProductService
     {
         return [
             'category_id' => $data['category_id'],
+            'brand_id' => $data['brand_id'] ?? null,
             'name' => $data['name'],
             'short_description' => $data['short_description'] ?? null,
             'description' => $data['description'] ?? null,

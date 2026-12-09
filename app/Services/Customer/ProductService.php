@@ -3,6 +3,8 @@
 namespace App\Services\Customer;
 
 use App\Enums\OfferTag;
+use App\Enums\OrderStatus;
+use App\Models\Brand;
 use App\Models\Category;
 use App\Models\Product;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
@@ -14,25 +16,33 @@ class ProductService
 {
     public const SORTS = [
         'newest' => 'Newest',
+        'popular' => 'Best selling',
+        'rating' => 'Top rated',
         'price_asc' => 'Price: low to high',
         'price_desc' => 'Price: high to low',
     ];
+
+    /** What a product card needs */
+    public const CARD_RELATIONS = ['mainImage', 'category:id,name', 'variants'];
 
     /** Price the customer pays, as SQL */
     private const EFFECTIVE_PRICE = 'COALESCE(discount_price, price)';
 
     /**
-     * @param  array{q?: string, category?: string, tag?: string, min_price?: numeric, max_price?: numeric, sort?: string}  $filters
+     * @param  array{q?: string, category?: string, brand?: string, tag?: string, rating?: numeric, min_price?: numeric, max_price?: numeric, sort?: string}  $filters
      */
     public function paginate(array $filters): LengthAwarePaginator
     {
         $query = $this->visible()
-            ->with(['mainImage', 'category:id,name', 'variants'])
+            ->with(self::CARD_RELATIONS)
+            ->withSold()
             ->when($filters['q'] ?? null, function (Builder $q, string $term) {
                 $q->where(fn ($w) => $w->where('name', 'like', "%{$term}%")
                     ->orWhere('short_description', 'like', "%{$term}%"));
             })
             ->when($filters['category'] ?? null, fn ($q, $slug) => $q->whereHas('category', fn ($c) => $c->where('slug', $slug)))
+            ->when($filters['brand'] ?? null, fn ($q, $slug) => $q->whereHas('brand', fn ($b) => $b->active()->where('slug', $slug)))
+            ->when(in_array((int) ($filters['rating'] ?? 0), [1, 2, 3, 4], true), fn ($q) => $q->where('rating_avg', '>=', (int) $filters['rating']))
             ->when(OfferTag::tryFrom($filters['tag'] ?? ''), fn ($q, OfferTag $tag) => $q->tagged($tag))
             ->when(is_numeric($filters['min_price'] ?? null), fn ($q) => $q->whereRaw(self::EFFECTIVE_PRICE.' >= CAST(? AS DECIMAL(12,2))', [(float) $filters['min_price']]))
             ->when(is_numeric($filters['max_price'] ?? null), fn ($q) => $q->whereRaw(self::EFFECTIVE_PRICE.' <= CAST(? AS DECIMAL(12,2))', [(float) $filters['max_price']]));
@@ -43,6 +53,8 @@ class ProductService
         match ($filters['sort'] ?? 'newest') {
             'price_asc' => $query->orderByRaw(self::EFFECTIVE_PRICE.' asc'),
             'price_desc' => $query->orderByRaw(self::EFFECTIVE_PRICE.' desc'),
+            'popular' => $query->orderByDesc('sold_count')->latest('id'),
+            'rating' => $query->orderByDesc('rating_avg')->orderByDesc('rating_count'),
             default => $query->latest('id'),
         };
 
@@ -57,6 +69,20 @@ class ProductService
             ->get();
     }
 
+    /** Brands that have something to show, for the filter sidebar */
+    public function brands(): Collection
+    {
+        return Brand::active()->orderBy('name')
+            ->whereHas('products', fn ($q) => $q->active())
+            ->withCount(['products' => fn ($q) => $q->active()])
+            ->get();
+    }
+
+    public function findBrand(?string $slug): ?Brand
+    {
+        return $slug ? Brand::active()->where('slug', $slug)->first() : null;
+    }
+
     public function findCategory(?string $slug): ?Category
     {
         return $slug ? Category::active()->where('slug', $slug)->first() : null;
@@ -67,15 +93,19 @@ class ProductService
     {
         abort_unless($this->visible()->whereKey($product->id)->exists(), 404);
 
-        return $product->load(['images', 'category', 'options.values', 'variants' => fn ($q) => $q->where('is_active', true)]);
+        $product->loadSum(['orderItems as sold_count' => fn ($q) => $q
+            ->whereHas('order', fn ($o) => $o->where('status', '!=', OrderStatus::Cancelled->value))], 'quantity');
+
+        return $product->load(['images', 'category', 'brand' => fn ($q) => $q->active(), 'options.values', 'variants' => fn ($q) => $q->where('is_active', true)]);
     }
 
-    public function related(Product $product, int $limit = 4): Collection
+    public function related(Product $product, int $limit = 6): Collection
     {
         return $this->visible()
             ->where('category_id', $product->category_id)
             ->whereKeyNot($product->id)
-            ->with(['mainImage', 'category:id,name', 'variants'])
+            ->with(self::CARD_RELATIONS)
+            ->withSold()
             ->orderByDesc('stock')
             ->latest('id')
             ->take($limit)

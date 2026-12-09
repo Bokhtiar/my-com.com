@@ -24,7 +24,7 @@ class HomeTest extends TestCase
 
     public function test_empty_store_shows_welcome_hero(): void
     {
-        $this->get('/')->assertOk()->assertSee('Everyday essentials')->assertDontSee('Shop by category');
+        $this->get('/')->assertOk()->assertSee('Everyday essentials')->assertDontSee('Just For You');
     }
 
     public function test_landing_shows_banners_categories_and_tagged_sections(): void
@@ -44,21 +44,37 @@ class HomeTest extends TestCase
             ->assertSee('Big Winter Sale')->assertDontSee('Hidden Banner')
             ->assertSee('Shoes')->assertDontSee('Secret Cat')
             ->assertSee('Flash Sale')->assertSee('Flashy Sneaker')->assertSee('-20%')
-            ->assertDontSee('Untagged Sandal')
+            ->assertSee('Just For You')->assertSee('Untagged Sandal')   // every visible product is in "Just For You"
             ->assertDontSee('Inactive Boot')
             ->assertDontSee('Product In Hidden Category')
             ->assertDontSee('Best Seller')   // section is empty, so hidden
             ->assertDontSee('New Arrival');
     }
 
-    public function test_section_shows_at_most_four_newest_products(): void
+    public function test_section_shows_at_most_six_newest_products(): void
     {
         $category = Category::create(['name' => 'Shoes', 'slug' => 'shoes']);
-        foreach (range(1, 6) as $i) {
+        foreach (range(1, 8) as $i) {
             $this->product($category, "Sneaker Model {$i}", OfferTag::NewArrival);
         }
 
-        $this->get('/')->assertSee('Sneaker Model 6')->assertSee('Sneaker Model 3')->assertDontSee('Sneaker Model 2');
+        $this->get('/')->assertViewHas('sections', fn ($sections) => $sections->first()['products']->pluck('name')->all()
+            === ['Sneaker Model 8', 'Sneaker Model 7', 'Sneaker Model 6', 'Sneaker Model 5', 'Sneaker Model 4', 'Sneaker Model 3']);
+    }
+
+    public function test_flash_sale_countdown_and_hidden_after_it_ends(): void
+    {
+        $category = Category::create(['name' => 'Shoes', 'slug' => 'shoes']);
+        $this->product($category, 'Flashy Sneaker', OfferTag::FlashSale);
+
+        // No end time: section shows without a timer
+        $this->get('/')->assertViewHas('flashSale', fn ($f) => $f['ends_at'] === null)->assertDontSee('Ending in');
+
+        $this->store->update(['settings' => ['flash_sale_ends_at' => now()->addHours(5)->toIso8601String()]]);
+        $this->get('/')->assertSee('On Sale Now')->assertSee('Ending in');
+
+        $this->store->update(['settings' => ['flash_sale_ends_at' => now()->subMinute()->toIso8601String()]]);
+        $this->get('/')->assertViewHas('flashSale', null)->assertDontSee('On Sale Now');
     }
 
     public function test_newsletter_subscribe(): void

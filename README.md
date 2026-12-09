@@ -232,6 +232,13 @@ Product form-e "This product has sizes/colors" tick → option (max 3, jemon `Si
 
 Purono size/color list (variant-er age) migration `2026_12_09_000002` variant banieche: shob stock prothom variant-e, ar admin-e "Check variant stock" notice thake jotokhon na owner product form save kore.
 
+## Brand, review ar Flash Sale
+
+- **Brand**: Admin → Brands (name, logo). Product form-e brand dite paren (optional). Shop-er list-e brand filter ache; brand delete korle product thake, shudhu brand fanka hoy.
+- **Review**: login kora customer, jar order **Delivered**, shei product-e 1ta review (1–5 star + comment) dite pare. Notun review "Pending" thake; Admin → Reviews theke Approve / Hide / Delete. Shudhu approved review shop-e dekhay ar rating-e gona hoy (`products.rating_avg`, `rating_count` — `ReviewService` thik rakhe).
+- **Sold count**: card-e "120 sold" = cancel na hoya order-er quantity.
+- **Flash Sale**: "Flash Sale" tag deya product home-e dekhay. Settings → Flash Sale countdown-e shesh time dile timer chole; time par hole section nije lukay. Faka rakhle timer chara dekhay.
+
 ## Image kothay thake
 
 Shob image ei server-er disk-e: `storage/app/public/stores/{store id}/…` (`products/`, `logo/`, `demo/`). Link `/storage/…` (`php artisan storage:link` ekbar chalate hobe). `.env`-e `FILESYSTEM_DISK=public`.

@@ -6,6 +6,7 @@ use App\Http\Controllers\Customer\CheckoutController;
 use App\Http\Controllers\Customer\HomeController;
 use App\Http\Controllers\Customer\NewsletterController;
 use App\Http\Controllers\Customer\ProductController;
+use App\Http\Controllers\Customer\ReviewController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -46,6 +47,10 @@ Route::prefix('account')->name('account.')->group(function () {
         Route::post('logout', [AccountController::class, 'logout'])->name('logout');
     });
 });
+
+Route::post('products/{product:slug}/reviews', [ReviewController::class, 'store'])
+    ->middleware(['auth:customer', 'throttle:5,1'])
+    ->name('products.reviews.store');
 
 Route::post('newsletter', [NewsletterController::class, 'store'])
     ->middleware('throttle:5,1')

@@ -17,32 +17,52 @@
 <body @class(['min-h-screen', 'pb-20 md:pb-0' => $showCartBar])>
     <x-toast />
 
-    {{-- Header --}}
-    <header class="sticky top-0 z-40 border-b border-line/70 bg-canvas/90 backdrop-blur" x-data="{ menu: false }">
-        <div class="container-page flex h-16 items-center gap-4 md:h-20">
+    {{-- Header: info bar · logo + wide search + account/cart · category links --}}
+    <header class="sticky top-0 z-40 bg-surface shadow-[0_1px_0_var(--color-line)]" x-data="{ menu: false }">
+        <div class="hidden bg-primary-700 text-[12px] text-primary-50 md:block">
+            <div class="container-page flex h-8 items-center gap-5">
+                <span class="flex items-center gap-1.5"><x-icon name="truck" class="size-3.5" /> Delivery all over Bangladesh</span>
+                <span class="flex items-center gap-1.5"><x-icon name="shield" class="size-3.5" /> Cash on Delivery</span>
+                <div class="ml-auto flex items-center gap-5">
+                    @if (filled(config('shop.contact.phone')))
+                        <a href="tel:{{ config('shop.contact.phone') }}" class="flex items-center gap-1.5 hover:text-white"><x-icon name="phone" class="size-3.5" /> {{ config('shop.contact.phone') }}</a>
+                    @endif
+                    @auth('customer')
+                        <a href="{{ route('account.index') }}" class="hover:text-white">My orders</a>
+                    @else
+                        <a href="{{ route('account.login') }}" class="hover:text-white">Log in</a>
+                        <a href="{{ route('account.register') }}" class="hover:text-white">Sign up</a>
+                    @endauth
+                </div>
+            </div>
+        </div>
+
+        <div class="container-page flex h-16 items-center gap-3 md:h-[4.5rem] md:gap-6">
             <button type="button" class="-ml-2 rounded-lg p-2 text-ink md:hidden" x-on:click="menu = !menu" aria-label="Menu">
                 <x-icon name="menu" />
             </button>
 
-            <a href="{{ route('home') }}" class="flex items-center gap-2 text-lg font-extrabold tracking-tight text-ink">
+            <a href="{{ route('home') }}" class="flex shrink-0 items-center gap-2 text-lg font-extrabold tracking-tight text-primary-700 md:text-xl">
                 <x-store-logo class="size-9 rounded-xl" />
-                {{ config('shop.name') }}
+                <span class="max-w-[10rem] truncate sm:max-w-none">{{ config('shop.name') }}</span>
             </a>
 
-            <form action="{{ route('products.index') }}" method="GET" class="relative mx-auto hidden w-full max-w-md md:block">
-                <x-icon name="search" class="pointer-events-none absolute top-1/2 left-4 size-4 -translate-y-1/2 text-muted" />
-                <input type="search" name="q" value="{{ request('q') }}" placeholder="Search products..."
-                    class="form-control rounded-full pl-11">
+            <form action="{{ route('products.index') }}" method="GET" class="hidden flex-1 md:flex">
+                <input type="search" name="q" value="{{ request('q') }}" placeholder="Search in {{ config('shop.name') }}"
+                    class="h-11 w-full rounded-l-xl border border-r-0 border-line bg-canvas px-4 text-sm text-ink placeholder:text-muted/80 focus:border-primary-400 focus:bg-surface focus:outline-none">
+                <button type="submit" class="flex h-11 w-14 shrink-0 items-center justify-center rounded-r-xl bg-primary-600 text-white transition hover:bg-primary-700" aria-label="Search">
+                    <x-icon name="search" />
+                </button>
             </form>
 
             <a href="{{ auth('customer')->check() ? route('account.index') : route('account.login') }}"
-                class="ml-auto flex items-center gap-2 rounded-full p-2.5 text-ink transition hover:bg-primary-50 md:ml-0"
+                class="ml-auto flex items-center gap-2 rounded-xl p-2 text-ink transition hover:bg-primary-50 md:ml-0"
                 aria-label="{{ auth('customer')->check() ? 'My account' : 'Log in' }}">
                 <x-icon name="user" class="size-6" />
-                <span class="hidden text-sm font-medium lg:inline">{{ auth('customer')->check() ? Str::before(auth('customer')->user()->name, ' ') : 'Log in' }}</span>
+                <span class="hidden text-sm font-medium lg:inline">{{ auth('customer')->check() ? Str::before(auth('customer')->user()->name, ' ') : 'Account' }}</span>
             </a>
 
-            <a href="{{ route('cart.index') }}" class="relative rounded-full p-2.5 text-ink transition hover:bg-primary-50" aria-label="Cart">
+            <a href="{{ route('cart.index') }}" class="relative rounded-xl p-2 text-ink transition hover:bg-primary-50" aria-label="Cart">
                 <x-icon name="cart" class="size-6" />
                 @if ($cartCount > 0)
                     <span class="absolute -top-0.5 -right-0.5 flex size-5 items-center justify-center rounded-full bg-accent-500 text-[11px] font-bold text-white">
@@ -52,22 +72,51 @@
             </a>
         </div>
 
-        {{-- Mobile search + menu --}}
+        {{-- Mobile: search always visible --}}
+        <form action="{{ route('products.index') }}" method="GET" class="container-page flex pb-3 md:hidden">
+            <input type="search" name="q" value="{{ request('q') }}" placeholder="Search products..."
+                class="h-10 w-full rounded-l-xl border border-r-0 border-line bg-canvas px-4 text-sm focus:border-primary-400 focus:outline-none">
+            <button type="submit" class="flex h-10 w-12 shrink-0 items-center justify-center rounded-r-xl bg-primary-600 text-white" aria-label="Search">
+                <x-icon name="search" class="size-4" />
+            </button>
+        </form>
+
+        {{-- Category links (desktop) --}}
+        @if ($navCategories->isNotEmpty())
+            <nav class="hidden border-t border-line/70 md:block">
+                <div class="container-page flex h-11 items-center gap-1 overflow-x-auto text-sm [scrollbar-width:none]">
+                    <a href="{{ route('products.index') }}" @class([
+                        'flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-1.5 font-semibold transition',
+                        'bg-primary-50 text-primary-700' => request()->routeIs('products.index') && ! request('category'),
+                        'text-ink hover:bg-primary-50 hover:text-primary-700' => ! (request()->routeIs('products.index') && ! request('category')),
+                    ])>
+                        <x-icon name="grid" class="size-4" /> All products
+                    </a>
+                    @foreach ($navCategories as $navCategory)
+                        <a href="{{ route('products.index', ['category' => $navCategory->slug]) }}" @class([
+                            'shrink-0 rounded-lg px-3 py-1.5 transition',
+                            'bg-primary-50 font-semibold text-primary-700' => request('category') === $navCategory->slug,
+                            'text-muted hover:bg-primary-50 hover:text-primary-700' => request('category') !== $navCategory->slug,
+                        ])>{{ $navCategory->name }}</a>
+                    @endforeach
+                </div>
+            </nav>
+        @endif
+
+        {{-- Mobile menu --}}
         <div x-show="menu" x-cloak x-transition class="border-t border-line/70 md:hidden">
-            <div class="container-page space-y-3 py-4">
-                <form action="{{ route('products.index') }}" method="GET">
-                    <input type="search" name="q" value="{{ request('q') }}" placeholder="Search products..." class="form-control rounded-full">
-                </form>
-                <nav class="flex flex-col text-sm font-medium">
-                    <a href="{{ route('home') }}" class="rounded-lg px-2 py-2 hover:bg-primary-50">Home</a>
-                    <a href="{{ route('products.index') }}" class="rounded-lg px-2 py-2 hover:bg-primary-50">All products</a>
-                    @auth('customer')
-                        <a href="{{ route('account.index') }}" class="rounded-lg px-2 py-2 hover:bg-primary-50">My orders</a>
-                    @else
-                        <a href="{{ route('account.login') }}" class="rounded-lg px-2 py-2 hover:bg-primary-50">Log in / Create account</a>
-                    @endauth
-                </nav>
-            </div>
+            <nav class="container-page flex flex-col py-3 text-sm font-medium">
+                <a href="{{ route('home') }}" class="rounded-lg px-2 py-2 hover:bg-primary-50">Home</a>
+                <a href="{{ route('products.index') }}" class="rounded-lg px-2 py-2 hover:bg-primary-50">All products</a>
+                @foreach ($navCategories as $navCategory)
+                    <a href="{{ route('products.index', ['category' => $navCategory->slug]) }}" class="rounded-lg px-2 py-2 pl-5 text-muted hover:bg-primary-50">{{ $navCategory->name }}</a>
+                @endforeach
+                @auth('customer')
+                    <a href="{{ route('account.index') }}" class="rounded-lg px-2 py-2 hover:bg-primary-50">My orders</a>
+                @else
+                    <a href="{{ route('account.login') }}" class="rounded-lg px-2 py-2 hover:bg-primary-50">Log in / Create account</a>
+                @endauth
+            </nav>
         </div>
     </header>
 
@@ -76,7 +125,7 @@
     </main>
 
     {{-- Footer --}}
-    <footer class="mt-20 border-t border-line/70 bg-surface">
+    <footer class="mt-16 border-t border-line/70 bg-surface">
         <div class="container-page grid gap-10 py-14 sm:grid-cols-2 lg:grid-cols-4">
             <div>
                 <p class="text-lg font-extrabold">{{ config('shop.name') }}</p>

@@ -50,6 +50,9 @@ class StoreSettingsRequest extends FormRequest
             'facebook' => $link,
             'instagram' => $link,
             'youtube' => $link,
+
+            // Home page "Flash Sale" countdown; empty = no countdown
+            'flash_sale_ends_at' => ['nullable', 'date'],
         ];
     }
 

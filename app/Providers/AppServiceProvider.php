@@ -5,6 +5,7 @@ namespace App\Providers;
 use App\Contracts\SmsSender;
 use App\Enums\OrderStatus;
 use App\Enums\Permission;
+use App\Models\Category;
 use App\Models\Order;
 use App\Models\User;
 use App\Services\Admin\NotificationService;
@@ -52,6 +53,9 @@ class AppServiceProvider extends ServiceProvider
         // Cart item count for the store header
         View::composer('customer.layouts.*', function ($view) {
             $view->with('cartCount', app(CartService::class)->count());
+            $view->with('navCategories', app(CurrentStore::class)->get()
+                ? Category::active()->ordered()->take(8)->get(['id', 'name', 'slug'])
+                : collect());
         });
 
         // Unread notifications for the admin header bell

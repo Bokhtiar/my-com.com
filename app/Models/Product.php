@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\OfferTag;
+use App\Enums\OrderStatus;
 use App\Models\Concerns\BelongsToStore;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -15,7 +16,7 @@ class Product extends Model
     use BelongsToStore;
 
     protected $fillable = [
-        'category_id', 'name', 'slug', 'short_description', 'description',
+        'category_id', 'brand_id', 'name', 'slug', 'short_description', 'description',
         'price', 'discount_price', 'stock', 'low_stock_threshold',
         'offer_tag', 'has_variants', 'variant_stock_review', 'is_active', 'is_sample',
     ];
@@ -30,6 +31,8 @@ class Product extends Model
             'offer_tag' => OfferTag::class,
             'has_variants' => 'boolean',
             'variant_stock_review' => 'boolean', // stock came from an old size/color list: owner should split it
+            'rating_avg' => 'float',             // approved reviews only (ReviewService)
+            'rating_count' => 'integer',
             'is_active' => 'boolean',
             'is_sample' => 'boolean',
         ];
@@ -38,6 +41,16 @@ class Product extends Model
     public function category(): BelongsTo
     {
         return $this->belongsTo(Category::class);
+    }
+
+    public function brand(): BelongsTo
+    {
+        return $this->belongsTo(Brand::class);
+    }
+
+    public function reviews(): HasMany
+    {
+        return $this->hasMany(Review::class);
     }
 
     public function images(): HasMany
@@ -101,6 +114,13 @@ class Product extends Model
     public function scopeTagged(Builder $query, OfferTag $tag): void
     {
         $query->where('offer_tag', $tag->value);
+    }
+
+    /** Adds sold_count: units in orders that were not cancelled (for "120 sold" on cards) */
+    public function scopeWithSold(Builder $query): void
+    {
+        $query->withSum(['orderItems as sold_count' => fn (Builder $q) => $q
+            ->whereHas('order', fn (Builder $o) => $o->where('status', '!=', OrderStatus::Cancelled->value))], 'quantity');
     }
 
     public function scopeInStock(Builder $query): void

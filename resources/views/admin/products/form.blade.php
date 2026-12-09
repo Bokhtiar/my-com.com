@@ -199,6 +199,8 @@
                         <h2 class="text-base">Organize</h2>
                         <x-select name="category_id" label="Category" :options="$categoryOptions" :value="$product->category_id"
                             placeholder="Choose category" required />
+                        <x-select name="brand_id" label="Brand" :options="$brandOptions" :value="$product->brand_id"
+                            placeholder="No brand" />
                         <x-select name="offer_tag" label="Home offer tag" :options="$tagOptions" :value="$product->offer_tag"
                             placeholder="No tag" />
                         <p class="-mt-3 text-xs text-muted">Tagged products show up in that section of the home page.</p>

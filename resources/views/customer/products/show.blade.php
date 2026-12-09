@@ -33,7 +33,7 @@
 @section('description', Str::limit($product->short_description ?: strip_tags((string) $product->description), 155))
 
 @section('content')
-    <div class="container-page py-6 md:py-10">
+    <div class="container-page py-4 md:py-6">
         <nav class="flex flex-wrap items-center gap-1.5 text-xs text-muted">
             <a href="{{ route('home') }}" class="hover:text-primary-700">Home</a>
             <x-icon name="chevron-right" class="size-3" />
@@ -42,10 +42,10 @@
             <span class="text-ink">{{ $product->name }}</span>
         </nav>
 
-        <div class="mt-6 grid gap-8 lg:grid-cols-2 lg:gap-14" x-data="productPage(@js($page))">
+        <div class="mt-4 grid gap-6 rounded-xl bg-surface p-4 ring-1 ring-line/60 md:p-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:gap-8 xl:grid-cols-[minmax(0,5fr)_minmax(0,6fr)_minmax(0,3.6fr)]" x-data="productPage(@js($page))">
             {{-- Gallery --}}
-            <div class="lg:sticky lg:top-28 lg:self-start">
-                <div class="relative aspect-square overflow-hidden rounded-[1.5rem] border border-line/70 bg-primary-50">
+            <div class="lg:sticky lg:top-36 lg:self-start">
+                <div class="relative aspect-square overflow-hidden rounded-xl bg-primary-50">
                     @forelse ($images as $image)
                         <img src="{{ Storage::url($image->path) }}" alt="{{ $product->name }}"
                             x-show="active === {{ $loop->index }}" @if (! $loop->first) x-cloak @endif
@@ -77,7 +77,7 @@
                     <div class="mt-3 flex gap-3 overflow-x-auto pb-1">
                         @foreach ($images as $image)
                             <button type="button" x-on:click="active = {{ $loop->index }}" aria-label="Show image {{ $loop->iteration }}"
-                                class="size-20 shrink-0 overflow-hidden rounded-xl border-2 transition"
+                                class="size-16 shrink-0 overflow-hidden rounded-lg border-2 transition"
                                 :class="active === {{ $loop->index }} ? 'border-primary-500' : 'border-transparent opacity-70 hover:opacity-100'">
                                 <img src="{{ Storage::url($image->path) }}" alt="" class="size-full object-cover">
                             </button>
@@ -88,16 +88,43 @@
 
             {{-- Info + buy box --}}
             <div>
-                <div class="flex flex-wrap items-center gap-2">
-                    <a href="{{ route('products.index', ['category' => $product->category->slug]) }}" class="text-sm font-medium text-primary-700 hover:underline">{{ $product->category->name }}</a>
-                    @if ($product->offer_tag)
-                        <x-badge variant="accent">{{ $product->offer_tag->label() }}</x-badge>
+                @if ($product->offer_tag)
+                    <x-badge variant="accent" class="mb-2">{{ $product->offer_tag->label() }}</x-badge>
+                @endif
+                <h1 class="text-xl leading-snug font-semibold md:text-2xl">{{ $product->name }}</h1>
+
+                {{-- Rating · sold --}}
+                <div class="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
+                    @if ($product->rating_count > 0)
+                        <a href="#reviews" class="flex items-center gap-1.5 text-primary-700 hover:underline">
+                            <x-stars :rating="$product->rating_avg" />
+                            <span>{{ number_format($product->rating_avg, 1) }} · {{ $product->rating_count }} {{ Str::plural('Rating', $product->rating_count) }}</span>
+                        </a>
+                    @else
+                        <a href="#reviews" class="flex items-center gap-1.5 text-muted hover:text-primary-700"><x-stars :rating="0" /> No ratings yet</a>
+                    @endif
+                    @if ($product->sold_count > 0)
+                        <span class="text-line">|</span>
+                        <span class="text-muted">{{ (int) $product->sold_count }} sold</span>
                     @endif
                 </div>
 
-                <h1 class="mt-2 text-2xl leading-tight md:text-4xl">{{ $product->name }}</h1>
+                {{-- Brand · category --}}
+                <p class="mt-2 text-xs text-muted">
+                    Brand:
+                    @if ($product->brand)
+                        <a href="{{ route('products.index', ['brand' => $product->brand->slug]) }}" class="font-medium text-primary-700 hover:underline">{{ $product->brand->name }}</a>
+                        <span class="mx-1 text-line">|</span>
+                        <a href="{{ route('products.index', ['brand' => $product->brand->slug]) }}" class="text-primary-700 hover:underline">More from {{ $product->brand->name }}</a>
+                    @else
+                        <span>No brand</span>
+                    @endif
+                    <span class="mx-1 text-line">|</span>
+                    <a href="{{ route('products.index', ['category' => $product->category->slug]) }}" class="text-primary-700 hover:underline">{{ $product->category->name }}</a>
+                </p>
 
                 {{-- Price: the chosen variant's, else the product's (or "From" the cheapest option) --}}
+                <div class="mt-4 border-t border-line/70"></div>
                 <div x-show="!variant">
                     <div class="mt-4 flex items-baseline gap-2">
                         @if ($from)<span class="text-sm text-muted">From</span>@endif
@@ -130,10 +157,10 @@
                 </div>
 
                 @if ($product->short_description)
-                    <p class="mt-5 leading-relaxed text-muted">{{ $product->short_description }}</p>
+                    <p class="mt-4 text-sm leading-relaxed text-muted">{{ $product->short_description }}</p>
                 @endif
 
-                <form method="POST" action="{{ route('cart.store') }}" class="mt-7 space-y-6 border-t border-line/70 pt-7">
+                <form method="POST" action="{{ route('cart.store') }}" class="mt-5 space-y-5 border-t border-line/70 pt-5">
                     @csrf
                     <input type="hidden" name="product_id" value="{{ $product->id }}">
 
@@ -194,33 +221,67 @@
                     @endif
                 </form>
 
-                <ul class="mt-7 grid gap-3 rounded-card bg-primary-50/70 p-5 text-sm sm:grid-cols-2">
-                    <li class="flex items-center gap-2.5"><x-icon name="shield" class="size-5 text-primary-600" /> Cash on Delivery</li>
-                    <li class="flex items-center gap-2.5"><x-icon name="refresh" class="size-5 text-primary-600" /> 7-day easy return</li>
-                    <li class="flex items-center gap-2.5 sm:col-span-2"><x-icon name="truck" class="size-5 text-primary-600" />
-                        Delivery: Inside Dhaka {{ config('shop.currency_symbol') }}{{ config('shop.delivery_charge.inside_dhaka') }} · Outside Dhaka {{ config('shop.currency_symbol') }}{{ config('shop.delivery_charge.outside_dhaka') }}
-                    </li>
-                </ul>
-
-                @if ($product->description)
-                    <div class="mt-10">
-                        <h2 class="text-lg">Description</h2>
-                        <div class="mt-3 leading-relaxed whitespace-pre-line text-muted">{{ $product->description }}</div>
-                    </div>
-                @endif
             </div>
+
+            {{-- Delivery & service box --}}
+            <aside class="space-y-4 rounded-xl bg-canvas p-4 text-sm lg:col-span-2 xl:col-span-1 xl:self-start">
+                <div>
+                    <p class="text-xs font-semibold tracking-wide text-muted uppercase">Delivery</p>
+                    <ul class="mt-2 space-y-3">
+                        <li class="flex items-start gap-3">
+                            <x-icon name="pin" class="mt-0.5 size-5 shrink-0 text-primary-600" />
+                            <span>All over Bangladesh</span>
+                        </li>
+                        <li class="flex items-start gap-3">
+                            <x-icon name="truck" class="mt-0.5 size-5 shrink-0 text-primary-600" />
+                            <span class="flex-1">
+                                <span class="flex justify-between gap-2"><span>Inside Dhaka</span><span class="font-semibold">{{ config('shop.currency_symbol') }}{{ config('shop.delivery_charge.inside_dhaka') }}</span></span>
+                                <span class="flex justify-between gap-2"><span>Outside Dhaka</span><span class="font-semibold">{{ config('shop.currency_symbol') }}{{ config('shop.delivery_charge.outside_dhaka') }}</span></span>
+                            </span>
+                        </li>
+                        <li class="flex items-start gap-3">
+                            <x-icon name="shield" class="mt-0.5 size-5 shrink-0 text-primary-600" />
+                            <span>Cash on Delivery available</span>
+                        </li>
+                    </ul>
+                </div>
+                <div class="border-t border-line/70 pt-4">
+                    <p class="text-xs font-semibold tracking-wide text-muted uppercase">Return &amp; warranty</p>
+                    <ul class="mt-2 space-y-3">
+                        <li class="flex items-start gap-3"><x-icon name="refresh" class="mt-0.5 size-5 shrink-0 text-primary-600" /> 7-day easy return</li>
+                        <li class="flex items-start gap-3"><x-icon name="award" class="mt-0.5 size-5 shrink-0 text-primary-600" /> 100% original product</li>
+                    </ul>
+                </div>
+                <div class="border-t border-line/70 pt-4">
+                    <p class="text-xs font-semibold tracking-wide text-muted uppercase">Sold by</p>
+                    <p class="mt-2 flex items-center gap-2 font-semibold"><x-store-logo class="size-7 rounded-lg" /> {{ config('shop.name') }}</p>
+                    @if (filled(config('shop.contact.phone')))
+                        <a href="tel:{{ config('shop.contact.phone') }}" class="mt-2 flex items-center gap-2 text-primary-700 hover:underline"><x-icon name="phone" class="size-4" /> {{ config('shop.contact.phone') }}</a>
+                    @endif
+                </div>
+            </aside>
         </div>
+
+        {{-- Details --}}
+        @if ($product->description)
+            <section class="mt-5 rounded-xl bg-surface p-4 ring-1 ring-line/60 md:p-6">
+                <h2 class="text-lg">Product details of {{ $product->name }}</h2>
+                <div class="mt-3 text-sm leading-relaxed whitespace-pre-line text-muted">{{ $product->description }}</div>
+            </section>
+        @endif
+
+        @include('customer.products._reviews')
 
         {{-- Related products --}}
         @if ($related->isNotEmpty())
-            <section class="mt-16 md:mt-24">
-                <div class="flex items-end justify-between gap-4">
-                    <h2 class="text-2xl md:text-3xl">You may also like</h2>
+            <section class="mt-8">
+                <div class="mb-3 flex items-end justify-between gap-4">
+                    <h2 class="text-lg md:text-xl">You may also like</h2>
                     <a href="{{ route('products.index', ['category' => $product->category->slug]) }}" class="inline-flex shrink-0 items-center gap-1 text-sm font-semibold text-primary-700 hover:underline">
                         View all <x-icon name="chevron-right" class="size-4" />
                     </a>
                 </div>
-                <div class="mt-6 grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4">
+                <div class="grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-3 md:grid-cols-4 lg:grid-cols-6">
                     @foreach ($related as $item)
                         <x-product-card :product="$item" />
                     @endforeach

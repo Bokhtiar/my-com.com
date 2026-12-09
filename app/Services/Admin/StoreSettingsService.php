@@ -6,6 +6,7 @@ use App\Enums\StoreTheme;
 use App\Models\Store;
 use App\Services\ImageService;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Carbon;
 
 /**
  * A store's own shop info (name, logo, contact, delivery charges, social links, colours).
@@ -41,6 +42,11 @@ class StoreSettingsService
             if (array_key_exists($key, $data)) {
                 $settings[$key] = $data[$key];
             }
+        }
+        if (array_key_exists('flash_sale_ends_at', $data)) {
+            $settings['flash_sale_ends_at'] = filled($data['flash_sale_ends_at'])
+                ? Carbon::parse($data['flash_sale_ends_at'])->toIso8601String()
+                : null;
         }
         if (isset($data['theme'])) {
             $settings['theme'] = StoreTheme::from($data['theme'])->value;
@@ -86,6 +92,14 @@ class StoreSettingsService
         }
 
         config($values);
+    }
+
+    /** When the home page Flash Sale ends (null = no countdown set) */
+    public function flashSaleEndsAt(Store $store): ?Carbon
+    {
+        $value = $store->setting('flash_sale_ends_at');
+
+        return filled($value) ? Carbon::parse($value) : null;
     }
 
     public function theme(Store $store): StoreTheme

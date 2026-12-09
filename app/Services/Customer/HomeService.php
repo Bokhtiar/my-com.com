@@ -6,20 +6,30 @@ use App\Enums\OfferTag;
 use App\Models\Banner;
 use App\Models\Category;
 use App\Models\Product;
+use App\Services\Admin\StoreSettingsService;
+use App\Tenancy\CurrentStore;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 
 class HomeService
 {
-    // One full row on desktop (4 columns); the rest are behind "View all"
-    private const PRODUCTS_PER_SECTION = 4;
+    // One row on desktop (6 columns); the rest are behind "View all"
+    private const PRODUCTS_PER_SECTION = 6;
 
-    /** Order of the offer sections on the home page */
+    private const JUST_FOR_YOU = 24;
+
+    /** Offer sections below Flash Sale, in this order */
     private const SECTIONS = [
-        OfferTag::FlashSale,
         OfferTag::NewArrival,
         OfferTag::BestSeller,
         OfferTag::Featured,
     ];
+
+    public function __construct(
+        private StoreSettingsService $settings,
+        private CurrentStore $store,
+    ) {}
 
     public function landingData(): array
     {
@@ -28,8 +38,29 @@ class HomeService
             'categories' => Category::active()->ordered()
                 ->withCount(['products' => fn ($q) => $q->active()])
                 ->get(),
+            'flashSale' => $this->flashSale(),
             'sections' => $this->offerSections(),
+            'justForYou' => $this->products()->latest('id')->take(self::JUST_FOR_YOU)->get(),
         ];
+    }
+
+    /**
+     * Flash Sale products and when the sale ends.
+     * Hidden once the end time has passed; with no end time set it shows without a timer.
+     *
+     * @return array{products: Collection, ends_at: ?Carbon}|null
+     */
+    private function flashSale(): ?array
+    {
+        $endsAt = $this->store->get() ? $this->settings->flashSaleEndsAt($this->store->get()) : null;
+
+        if ($endsAt?->isPast()) {
+            return null;
+        }
+
+        $products = $this->products()->tagged(OfferTag::FlashSale)->latest('id')->take(self::PRODUCTS_PER_SECTION)->get();
+
+        return $products->isEmpty() ? null : ['products' => $products, 'ends_at' => $endsAt];
     }
 
     /**
@@ -42,15 +73,18 @@ class HomeService
         return collect(self::SECTIONS)
             ->map(fn (OfferTag $tag) => [
                 'tag' => $tag,
-                'products' => Product::active()
-                    ->tagged($tag)
-                    ->whereHas('category', fn ($q) => $q->active())
-                    ->with(['mainImage', 'category:id,name', 'variants'])
-                    ->latest('id')
-                    ->take(self::PRODUCTS_PER_SECTION)
-                    ->get(),
+                'products' => $this->products()->tagged($tag)->latest('id')->take(self::PRODUCTS_PER_SECTION)->get(),
             ])
             ->filter(fn (array $section) => $section['products']->isNotEmpty())
             ->values();
+    }
+
+    /** Visible products with what a card needs */
+    private function products(): Builder
+    {
+        return Product::active()
+            ->whereHas('category', fn ($q) => $q->active())
+            ->with(ProductService::CARD_RELATIONS)
+            ->withSold();
     }
 }

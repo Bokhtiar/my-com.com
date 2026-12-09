@@ -86,6 +86,23 @@
             <x-input name="youtube" type="url" label="YouTube" :value="$store->setting('youtube')" placeholder="https://youtube.com/@yourshop" />
         </x-card>
 
+        {{-- Flash sale --}}
+        @php $flashEnds = app(\App\Services\Admin\StoreSettingsService::class)->flashSaleEndsAt($store); @endphp
+        <x-card class="space-y-5">
+            <div>
+                <p class="font-semibold">Flash Sale countdown</p>
+                <p class="mt-1 text-sm text-muted">
+                    Products tagged "Flash Sale" show on the home page with a timer counting down to this time.
+                    After it ends the section hides by itself. Leave empty for no timer.
+                </p>
+            </div>
+            <x-input name="flash_sale_ends_at" type="datetime-local" label="Sale ends at"
+                :value="$flashEnds?->timezone(config('app.timezone'))->format('Y-m-d\TH:i')" />
+            @if ($flashEnds?->isPast())
+                <p class="-mt-3 text-xs font-medium text-amber-700">This sale ended {{ $flashEnds->diffForHumans() }}; the Flash Sale section is hidden.</p>
+            @endif
+        </x-card>
+
         <div class="sticky bottom-0 -mx-4 border-t border-line/70 bg-canvas/95 px-4 py-4 backdrop-blur sm:mx-0 sm:rounded-card sm:border sm:px-6">
             <x-button type="submit">Save settings</x-button>
         </div>

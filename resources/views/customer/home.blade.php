@@ -2,7 +2,6 @@
 
 @php
     $sectionStyle = [
-        'flash_sale' => ['subtitle' => 'Big savings, for a short time', 'icon' => 'tag'],
         'new_arrival' => ['subtitle' => 'Fresh picks just added', 'icon' => 'box'],
         'best_seller' => ['subtitle' => 'What everyone is buying', 'icon' => 'chart'],
         'featured' => ['subtitle' => 'Handpicked for you', 'icon' => 'layers'],
@@ -14,13 +13,14 @@
         ['icon' => 'refresh', 'title' => '7-day easy return', 'text' => 'Not happy? Return it within 7 days'],
         ['icon' => 'support', 'title' => 'Friendly support', 'text' => config('shop.contact.phone') ?: 'Quick replies, every day'],
     ];
+    $grid = 'grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-3 md:grid-cols-4 lg:grid-cols-6';
 @endphp
 
 @section('content')
     {{-- ───── Banner slider ───── --}}
-    <section class="container-page pt-4 md:pt-8">
+    <section class="container-page pt-3 md:pt-5">
         @if ($banners->isNotEmpty())
-            <div class="relative overflow-hidden rounded-[1.5rem] bg-primary-50 md:rounded-[2rem]"
+            <div class="relative overflow-hidden rounded-2xl bg-primary-50"
                 x-data="{
                     current: 0,
                     total: {{ $banners->count() }},
@@ -46,7 +46,7 @@
                 <div class="flex transition-transform duration-700 ease-out" :style="`transform: translateX(-${current * 100}%)`">
                     @foreach ($banners as $banner)
                         @php $hasText = $banner->title || $banner->subtitle || $banner->button_text; @endphp
-                        <div class="relative aspect-[4/3] w-full shrink-0 sm:aspect-[16/7] lg:aspect-[8/3]">
+                        <div class="relative aspect-[16/9] w-full shrink-0 sm:aspect-[16/6] lg:aspect-[16/5]">
                             <img src="{{ Storage::url($banner->image) }}" alt="{{ $banner->title }}"
                                 class="absolute inset-0 size-full object-cover" @if (! $loop->first) loading="lazy" @endif>
 
@@ -94,7 +94,7 @@
             </div>
         @else
             {{-- No banners yet: simple welcome hero --}}
-            <div class="rounded-[2rem] bg-gradient-to-br from-primary-50 to-primary-100 px-6 py-14 text-center md:px-16 md:py-24">
+            <div class="rounded-2xl bg-gradient-to-br from-primary-50 to-primary-100 px-6 py-14 text-center md:px-16 md:py-20">
                 <h1 class="mx-auto max-w-2xl text-3xl leading-tight md:text-5xl">Everyday essentials, delivered with care</h1>
                 <p class="mx-auto mt-4 max-w-xl text-muted md:text-lg">Cash on Delivery all over Bangladesh.</p>
                 <div class="mt-8"><x-button size="lg" href="{{ route('products.index') }}">Shop now</x-button></div>
@@ -103,96 +103,133 @@
     </section>
 
     {{-- ───── Trust strip ───── --}}
-    <section class="container-page mt-6 md:mt-10">
-        <div class="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-5">
+    <section class="container-page mt-3">
+        <div class="grid grid-cols-2 divide-line/70 rounded-xl bg-surface ring-1 ring-line/60 lg:grid-cols-4 lg:divide-x">
             @foreach ($trust as $item)
-                <div class="flex items-center gap-3 rounded-card border border-line/70 bg-surface p-4 md:p-5">
-                    <span class="flex size-11 shrink-0 items-center justify-center rounded-xl bg-primary-50 text-primary-600">
-                        <x-icon :name="$item['icon']" class="size-5" />
+                <div class="flex items-center gap-3 p-3 md:p-4">
+                    <span class="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary-50 text-primary-600">
+                        <x-icon :name="$item['icon']" class="size-4.5" />
                     </span>
                     <div class="min-w-0">
-                        <p class="text-sm font-semibold leading-snug">{{ $item['title'] }}</p>
-                        <p class="mt-0.5 hidden text-xs text-muted sm:block">{{ $item['text'] }}</p>
+                        <p class="text-[13px] leading-snug font-semibold">{{ $item['title'] }}</p>
+                        <p class="hidden truncate text-xs text-muted sm:block">{{ $item['text'] }}</p>
                     </div>
                 </div>
             @endforeach
         </div>
     </section>
 
+    {{-- ───── Flash Sale (countdown from Settings) ───── --}}
+    @if ($flashSale)
+        <section class="container-page mt-8">
+            <h2 class="mb-3 text-lg md:text-xl">Flash Sale</h2>
+            <div class="overflow-hidden rounded-xl bg-surface ring-1 ring-line/60">
+                <div class="flex flex-wrap items-center gap-x-6 gap-y-3 border-b border-line/70 px-4 py-3 md:px-5">
+                    <p class="flex items-center gap-1.5 text-sm font-bold text-accent-600">
+                        <x-icon name="bolt" class="size-4" /> On Sale Now
+                    </p>
+                    @if ($flashSale['ends_at'])
+                        <div class="flex items-center gap-2 text-sm"
+                            x-data="{
+                                end: {{ $flashSale['ends_at']->getTimestamp() * 1000 }},
+                                left: 0,
+                                tick() { this.left = Math.max(0, Math.floor((this.end - Date.now()) / 1000)); if (this.left === 0) clearInterval(this.timer); },
+                                part(n) { return String(n).padStart(2, '0'); },
+                                init() { this.tick(); this.timer = setInterval(() => this.tick(), 1000); },
+                            }">
+                            <span class="text-muted">Ending in</span>
+                            <template x-if="left >= 86400">
+                                <span class="rounded-md bg-accent-500 px-1.5 py-1 font-mono text-xs font-bold text-white" x-text="Math.floor(left / 86400) + 'd'"></span>
+                            </template>
+                            <span class="rounded-md bg-accent-500 px-1.5 py-1 font-mono text-xs font-bold text-white" x-text="part(Math.floor(left % 86400 / 3600))">00</span>
+                            <span class="font-bold text-accent-500">:</span>
+                            <span class="rounded-md bg-accent-500 px-1.5 py-1 font-mono text-xs font-bold text-white" x-text="part(Math.floor(left % 3600 / 60))">00</span>
+                            <span class="font-bold text-accent-500">:</span>
+                            <span class="rounded-md bg-accent-500 px-1.5 py-1 font-mono text-xs font-bold text-white" x-text="part(left % 60)">00</span>
+                        </div>
+                    @endif
+                    <a href="{{ route('products.index', ['tag' => 'flash_sale']) }}"
+                        class="ml-auto rounded-lg border border-accent-500 px-3 py-1.5 text-xs font-bold tracking-wide text-accent-600 uppercase transition hover:bg-accent-50">
+                        Shop all products
+                    </a>
+                </div>
+                <div class="{{ $grid }} p-2.5 sm:p-3">
+                    @foreach ($flashSale['products'] as $product)
+                        <x-product-card :product="$product" />
+                    @endforeach
+                </div>
+            </div>
+        </section>
+    @endif
+
     {{-- ───── Categories ───── --}}
     @if ($categories->isNotEmpty())
-        <section class="container-page mt-14 md:mt-20">
-            <div class="flex items-end justify-between gap-4">
-                <div>
-                    <h2 class="text-2xl md:text-3xl">Shop by category</h2>
-                    <p class="mt-1 text-sm text-muted">Find what you need, faster</p>
-                </div>
-                <a href="{{ route('products.index') }}" class="hidden items-center gap-1 text-sm font-semibold text-primary-700 hover:underline sm:inline-flex">
-                    All products <x-icon name="chevron-right" class="size-4" />
-                </a>
-            </div>
-
-            <div class="mt-6 grid grid-cols-3 gap-3 sm:grid-cols-4 md:gap-5 lg:grid-cols-6">
+        <section class="container-page mt-8">
+            <h2 class="mb-3 text-lg md:text-xl">Categories</h2>
+            @php
+                // Fill the row when there are only a few categories
+                $catCols = [1 => 'lg:grid-cols-4', 2 => 'lg:grid-cols-4', 3 => 'lg:grid-cols-4', 4 => 'lg:grid-cols-4', 5 => 'lg:grid-cols-5', 6 => 'lg:grid-cols-6', 7 => 'lg:grid-cols-7'][$categories->count()] ?? 'lg:grid-cols-8';
+            @endphp
+            <div class="grid grid-cols-4 overflow-hidden rounded-xl bg-surface ring-1 ring-line/60 sm:grid-cols-5 {{ $catCols }}">
                 @foreach ($categories as $category)
                     <a href="{{ route('products.index', ['category' => $category->slug]) }}"
-                        class="group flex flex-col items-center gap-3 rounded-card border border-line/70 bg-surface p-3 text-center transition duration-300 hover:-translate-y-0.5 hover:border-primary-200 hover:shadow-lift md:p-4">
-                        <span class="flex aspect-square w-full items-center justify-center overflow-hidden rounded-xl bg-primary-50">
+                        class="group flex flex-col items-center gap-2 border-r border-b border-line/50 p-3 text-center transition hover:z-10 hover:shadow-lift md:p-4">
+                        <span class="flex aspect-square w-full max-w-20 items-center justify-center overflow-hidden rounded-xl bg-primary-50">
                             @if ($category->image)
                                 <img src="{{ Storage::url($category->image) }}" alt="" loading="lazy" class="size-full object-cover transition duration-500 group-hover:scale-105">
                             @else
-                                <x-icon name="grid" class="size-8 text-primary-400" />
+                                <x-icon name="grid" class="size-7 text-primary-400" />
                             @endif
                         </span>
-                        <span>
-                            <span class="block text-sm font-semibold leading-tight group-hover:text-primary-700">{{ $category->name }}</span>
-                            <span class="mt-0.5 block text-xs text-muted">{{ $category->products_count }} {{ Str::plural('item', $category->products_count) }}</span>
-                        </span>
+                        <span class="line-clamp-2 text-xs leading-tight font-medium group-hover:text-primary-700 md:text-[13px]">{{ $category->name }}</span>
                     </a>
                 @endforeach
             </div>
         </section>
     @endif
 
-    {{-- ───── Offer sections (driven by admin offer tags) ───── --}}
+    {{-- ───── Other offer sections (admin offer tags) ───── --}}
     @foreach ($sections as $section)
         @php $tag = $section['tag']; $style = $sectionStyle[$tag->value]; @endphp
-        <section @class([
-            'mt-14 md:mt-20',
-            'bg-accent-50/60 py-10 md:py-14' => $tag === \App\Enums\OfferTag::FlashSale,
-        ])>
-            <div class="container-page">
-                <div class="flex items-end justify-between gap-4">
-                    <div class="flex items-center gap-3">
-                        <span @class([
-                            'flex size-11 items-center justify-center rounded-xl',
-                            'bg-accent-500 text-white' => $tag === \App\Enums\OfferTag::FlashSale,
-                            'bg-primary-50 text-primary-600' => $tag !== \App\Enums\OfferTag::FlashSale,
-                        ])>
-                            <x-icon :name="$style['icon']" />
-                        </span>
-                        <div>
-                            <h2 class="text-2xl md:text-3xl">{{ $tag->label() }}</h2>
-                            <p class="text-sm text-muted">{{ $style['subtitle'] }}</p>
-                        </div>
+        <section class="container-page mt-8">
+            <div class="mb-3 flex items-end justify-between gap-4">
+                <div class="flex items-center gap-2.5">
+                    <span class="flex size-8 items-center justify-center rounded-lg bg-primary-50 text-primary-600"><x-icon :name="$style['icon']" class="size-4" /></span>
+                    <div>
+                        <h2 class="text-lg leading-tight md:text-xl">{{ $tag->label() }}</h2>
+                        <p class="text-xs text-muted">{{ $style['subtitle'] }}</p>
                     </div>
-                    <a href="{{ route('products.index', ['tag' => $tag->value]) }}" class="inline-flex shrink-0 items-center gap-1 text-sm font-semibold text-primary-700 hover:underline">
-                        View all <x-icon name="chevron-right" class="size-4" />
-                    </a>
                 </div>
-
-                {{-- Mobile: swipe row · Desktop: grid --}}
-                <div class="-mx-4 mt-6 flex snap-x snap-mandatory gap-4 overflow-x-auto px-4 pb-2 [scrollbar-width:none] sm:mx-0 sm:grid sm:grid-cols-2 sm:gap-5 sm:overflow-visible sm:px-0 lg:grid-cols-4">
-                    @foreach ($section['products'] as $product)
-                        <x-product-card :product="$product" class="w-[46%] shrink-0 snap-start sm:w-auto" />
-                    @endforeach
-                </div>
+                <a href="{{ route('products.index', ['tag' => $tag->value]) }}" class="inline-flex shrink-0 items-center gap-1 text-sm font-semibold text-primary-700 hover:underline">
+                    View all <x-icon name="chevron-right" class="size-4" />
+                </a>
+            </div>
+            <div class="{{ $grid }}">
+                @foreach ($section['products'] as $product)
+                    <x-product-card :product="$product" />
+                @endforeach
             </div>
         </section>
     @endforeach
 
+    {{-- ───── Just For You ───── --}}
+    @if ($justForYou->isNotEmpty())
+        <section class="container-page mt-8">
+            <h2 class="mb-3 text-lg md:text-xl">Just For You</h2>
+            <div class="{{ $grid }}">
+                @foreach ($justForYou as $product)
+                    <x-product-card :product="$product" />
+                @endforeach
+            </div>
+            <div class="mt-6 text-center">
+                <x-button variant="outline" href="{{ route('products.index') }}" class="min-w-60">Load more</x-button>
+            </div>
+        </section>
+    @endif
+
     {{-- ───── Newsletter ───── --}}
-    <section class="container-page mt-16 md:mt-24">
-        <div class="relative overflow-hidden rounded-[2rem] bg-primary-700 px-6 py-12 text-center md:px-16 md:py-16">
+    <section class="container-page mt-8 md:mt-10">
+        <div class="relative overflow-hidden rounded-2xl bg-primary-700 px-6 py-10 text-center md:px-16 md:py-12">
             <div class="pointer-events-none absolute -top-16 -right-16 size-56 rounded-full bg-primary-600/60"></div>
             <div class="pointer-events-none absolute -bottom-20 -left-10 size-48 rounded-full bg-primary-800/60"></div>
             <div class="relative">

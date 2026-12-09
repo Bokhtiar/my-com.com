@@ -27,6 +27,7 @@ class ProductRequest extends FormRequest
         return [
             // Only a category of this store
             'category_id' => ['required', 'integer', Rule::exists('categories', 'id')->where('store_id', $storeId)],
+            'brand_id' => ['nullable', 'integer', Rule::exists('brands', 'id')->where('store_id', $storeId)],
             'name' => ['required', 'string', 'max:255'],
             'short_description' => ['nullable', 'string', 'max:500'],
             'description' => ['nullable', 'string', 'max:20000'],

@@ -121,8 +121,8 @@ class VariantOrderTest extends TestCase
 
     public function test_old_size_color_lists_become_variants(): void
     {
-        // Back to before the conversion, with an old product, order and cart
-        Artisan::call('migrate:rollback', ['--step' => 1]);
+        // Back to before the conversion (and the brands/reviews migration after it), with an old product, order and cart
+        Artisan::call('migrate:rollback', ['--step' => 2]);
         $now = now();
         $productId = DB::table('products')->insertGetId([
             'store_id' => $this->store->id, 'category_id' => $this->category->id, 'name' => 'Old Tee', 'slug' => 'old-tee',
@@ -143,7 +143,8 @@ class VariantOrderTest extends TestCase
             "{$this->shirt->id}-c" => ['product_id' => $this->shirt->id, 'size' => 'M', 'color' => null, 'quantity' => 1],
         ])]);
 
-        Artisan::call('migrate');
+        // Only the conversion: on SQLite the later brands migration rebuilds the products table
+        Artisan::call('migrate', ['--path' => 'database/migrations/2026_12_09_000002_convert_old_size_color_lists_to_variants.php']);
 
         $product = Product::find($productId);
         $this->assertTrue($product->has_variants);
@@ -165,5 +166,7 @@ class VariantOrderTest extends TestCase
         // The owner sees the notice until the product form is saved
         $this->actingAs($this->admin, 'admin')->get(route('admin.products.edit', $product))->assertSee('Check each variant');
         $this->get(route('admin.stock.index'))->assertSee('Check variant stock');
+
+        Artisan::call('migrate'); // the rest, so later tests have every table
     }
 }

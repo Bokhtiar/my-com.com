@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\ProductRequest;
 use App\Models\Product;
 use App\Models\ProductImage;
+use App\Services\Admin\BrandService;
 use App\Services\Admin\CategoryService;
 use App\Services\Admin\ProductService;
 use App\Services\Admin\ProductVariantService;
@@ -19,6 +20,7 @@ class ProductController extends Controller
     public function __construct(
         private ProductService $products,
         private CategoryService $categories,
+        private BrandService $brands,
         private ProductVariantService $variants,
     ) {}
 
@@ -39,6 +41,7 @@ class ProductController extends Controller
             'product' => $product,
             'variantForm' => $this->variants->formState($product),
             'categoryOptions' => $this->categories->options(),
+            'brandOptions' => $this->brands->options(),
             'tagOptions' => $this->tagOptions(),
         ]);
     }
@@ -56,6 +59,7 @@ class ProductController extends Controller
             'product' => $product->load('images'),
             'variantForm' => $this->variants->formState($product),
             'categoryOptions' => $this->categories->options(),
+            'brandOptions' => $this->brands->options(),
             'tagOptions' => $this->tagOptions(),
         ]);
     }

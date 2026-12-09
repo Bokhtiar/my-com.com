@@ -87,11 +87,12 @@
                             </label>
                         </div>
 
-                        <template x-if="legacy && !enabled">
+                        @if ($product->variant_stock_review)
                             <p class="rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-800">
-                                This product has an old size/color list. Tick the box to keep stock for each size/color; the list is already filled in.
+                                <strong>Check each variant's stock.</strong> All {{ $product->stock }} in stock were put on the first variant
+                                when sizes/colors became variants. Split them below and save.
                             </p>
-                        </template>
+                        @endif
 
                         @error('options')<p class="text-sm text-red-600">{{ $message }}</p>@enderror
                         @error('variants')<p class="text-sm text-red-600">{{ $message }}</p>@enderror
@@ -264,7 +265,6 @@
 
             return {
                 enabled: state.enabled,
-                legacy: state.legacy,
                 options: state.options.map((o) => ({ name: o.name ?? '', values: o.values ?? '' })),
                 rows: state.rows ?? {},
                 images: state.images ?? [],

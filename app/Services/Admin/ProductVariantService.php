@@ -91,18 +91,23 @@ class ProductVariantService
      * @param  list<array{name: string, values: list<string>}>  $options  from parseOptions()
      * @param  array<int, array<string, mixed>>  $rows  form rows: key, stock, stock_original, price, discount_price, sku, image_id, is_active
      */
-    public function save(Product $product, array $options, array $rows, ?User $admin): void
+    public function save(Product $product, array $options, array $rows, ?User $admin, string $note = 'Edited from product form'): void
     {
         if (! $product->has_variants) {
             // Its own stock can't stay: from now on stock lives on the variants
             $this->stock->adjust($product, -$product->stock, StockLogType::Remove, 'Moved to variants', $admin);
-            $product->update(['has_variants' => true, 'variants' => null]);
+            $product->update(['has_variants' => true]);
+        }
+
+        // The owner has now seen and saved each variant's stock
+        if ($product->variant_stock_review) {
+            $product->update(['variant_stock_review' => false]);
         }
 
         $this->saveOptions($product, $options);
 
         $rowsByKey = collect($rows)->keyBy('key');
-        $existing = $product->productVariants()->withTrashed()->get()->keyBy('option_key');
+        $existing = $product->variants()->withTrashed()->get()->keyBy('option_key');
         $keep = [];
 
         foreach (self::combinations($options) as $position => $combo) {
@@ -130,13 +135,13 @@ class ProductVariantService
             $change = (int) ($row['stock'] ?? $original) - $original;
             if ($change !== 0) {
                 $type = $change > 0 ? StockLogType::Add : StockLogType::Remove;
-                $this->stock->adjust($product, $change, $type, 'Edited from product form', $admin, variant: $variant);
+                $this->stock->adjust($product, $change, $type, $note, $admin, variant: $variant);
             }
 
             $keep[] = $variant->id;
         }
 
-        $product->productVariants()->whereNotIn('id', $keep)->get()->each(fn ($v) => $this->remove($product, $v, $admin));
+        $product->variants()->whereNotIn('id', $keep)->get()->each(fn ($v) => $this->remove($product, $v, $admin));
 
         // Turning a variant on/off changes what can be sold
         $this->stock->syncFromVariants($product);
@@ -145,15 +150,37 @@ class ProductVariantService
     /** Back to one stock number: every variant is removed, options too */
     public function turnOff(Product $product, ?User $admin): void
     {
-        $product->productVariants()->get()->each(fn ($v) => $this->remove($product, $v, $admin));
+        $product->variants()->get()->each(fn ($v) => $this->remove($product, $v, $admin));
         $product->options()->delete();
-        $product->update(['has_variants' => false, 'stock' => 0]);
+        $product->update(['has_variants' => false, 'variant_stock_review' => false, 'stock' => 0]);
+    }
+
+    /**
+     * Variants made by code (sample shop, demo data): every combination, the stock spread
+     * evenly (the first ones get the rest).
+     *
+     * @param  array<string, list<string>>  $lists  e.g. ['Size' => ['M', 'L'], 'Color' => ['Red']]; empty lists are skipped
+     */
+    public function createFromLists(Product $product, array $lists, int $stock, string $note, ?User $admin = null): void
+    {
+        $options = self::parseOptions(collect($lists)->map(fn ($values, $name) => ['name' => $name, 'values' => implode(',', $values)])->values()->all());
+        $combos = self::combinations($options);
+        $count = max(count($combos), 1);
+
+        $rows = collect($combos)->map(fn ($combo, $i) => [
+            'key' => self::key($combo),
+            'stock' => intdiv($stock, $count) + ($i < $stock % $count ? 1 : 0),
+            'stock_original' => 0,
+            'is_active' => true,
+        ])->all();
+
+        $this->save($product, $options, $rows, $admin, $note);
     }
 
     /**
      * What the product form's script starts with.
      *
-     * @return array{enabled: bool, options: list<array{name: string, values: string}>, rows: array<string, array>, legacy: bool}
+     * @return array{enabled: bool, options: list<array{name: string, values: string}>, rows: array<string, array>, review: bool}
      */
     public function formState(Product $product): array
     {
@@ -164,18 +191,8 @@ class ProductVariantService
             ])->all()
             : [];
 
-        // Old size/color lists (before variants): offered so turning variants on is one click
-        $legacy = ! $product->has_variants && ! $options && $product->variants;
-        if ($legacy) {
-            $options = collect(['Size' => $product->variants['sizes'] ?? [], 'Color' => $product->variants['colors'] ?? []])
-                ->filter()
-                ->map(fn ($values, $name) => ['name' => $name, 'values' => implode(', ', $values)])
-                ->values()
-                ->all();
-        }
-
         $rows = $product->exists
-            ? $product->productVariants()->get()->mapWithKeys(fn (ProductVariant $v) => [$v->option_key => [
+            ? $product->variants()->get()->mapWithKeys(fn (ProductVariant $v) => [$v->option_key => [
                 'price' => $v->price,
                 'discount_price' => $v->discount_price,
                 'stock' => $v->stock,
@@ -190,7 +207,7 @@ class ProductVariantService
             'enabled' => (bool) $product->has_variants,
             'options' => $options ?: [['name' => 'Size', 'values' => '']],
             'rows' => $rows ?: (object) [],
-            'legacy' => (bool) $legacy,
+            'review' => (bool) $product->variant_stock_review,
         ];
     }
 

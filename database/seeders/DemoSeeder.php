@@ -12,6 +12,7 @@ use App\Models\Order;
 use App\Models\Product;
 use App\Notifications\Admin\NewOrderNotification;
 use App\Services\Admin\OrderService;
+use App\Services\Admin\ProductVariantService;
 use App\Services\Admin\StockService;
 use App\Services\PlaceholderImageService;
 use App\Tenancy\CurrentStore;
@@ -108,24 +109,24 @@ class DemoSeeder extends Seeder
                 'description' => "The {$name} is made with care and quality materials.\n\n• Carefully checked before shipping\n• Cash on Delivery available\n• 7-day easy return",
                 'price' => $price,
                 'discount_price' => $discount,
-                'stock' => $stock,
+                'stock' => 0,
                 'low_stock_threshold' => 5,
                 'offer_tag' => $tag ? OfferTag::from($tag) : null,
-                'variants' => array_filter(['sizes' => $sizes, 'colors' => $colors]) ?: null,
                 'is_active' => true,
             ]);
-
-            if ($stock > 0) {
-                $product->stockLogs()->create([
-                    'type' => StockLogType::Add, 'quantity' => $stock, 'stock_after' => $stock, 'note' => 'Opening stock (demo)',
-                ]);
-            }
 
             foreach ([0, 1] as $n) {
                 $product->images()->create([
                     'path' => $this->svg("demo/products/{$slug}-{$n}.svg", 800, 800, $palette, $name, $n ? 'alt' : 'product'),
                     'sort_order' => $n,
                 ]);
+            }
+
+            // Sizes/colors become variants, the stock spread over them
+            if ($sizes || $colors) {
+                app(ProductVariantService::class)->createFromLists($product, ['Size' => $sizes, 'Color' => $colors], $stock, 'Opening stock (demo)');
+            } else {
+                app(StockService::class)->adjust($product, $stock, StockLogType::Add, 'Opening stock (demo)');
             }
         }
 
@@ -184,15 +185,20 @@ class DemoSeeder extends Seeder
                 }
 
                 $lines = $picked->map(function (Product $p) {
-                    $variant = array_filter([
-                        'size' => $p->variants['sizes'][0] ?? null,
-                        'color' => $p->variants['colors'][0] ?? null,
-                    ]);
-                    $unit = (float) ($p->discount_price ?? $p->price);
+                    // A variant product: one of its variants that has stock
+                    $choices = $p->has_variants ? $p->variants()->where('stock', '>=', 2)->get() : collect();
+                    $v = $choices->isEmpty() ? null : $choices[mt_rand(0, $choices->count() - 1)];
+                    if ($p->has_variants && ! $v) {
+                        return null;
+                    }
+                    $unit = $v ? $v->salePrice($p) : (float) ($p->discount_price ?? $p->price);
                     $qty = mt_rand(1, 2);
 
-                    return compact('p', 'variant', 'unit', 'qty');
-                });
+                    return compact('p', 'v', 'unit', 'qty');
+                })->filter();
+                if ($lines->isEmpty()) {
+                    continue;
+                }
 
                 $subtotal = $lines->sum(fn ($l) => $l['unit'] * $l['qty']);
                 $delivery = (float) config('shop.delivery_charge.'.$zone);
@@ -215,10 +221,12 @@ class DemoSeeder extends Seeder
 
                 foreach ($lines as $l) {
                     $order->items()->create([
-                        'product_id' => $l['p']->id, 'product_name' => $l['p']->name, 'variant' => $l['variant'] ?: null,
+                        'product_id' => $l['p']->id, 'variant_id' => $l['v']?->id, 'product_name' => $l['p']->name,
+                        'variant' => $l['v']?->options, 'variant_name' => $l['v']?->label(), 'sku' => $l['v']?->sku,
+                        'regular_price' => $l['v'] ? $l['v']->regularPrice($l['p']) : $l['p']->price,
                         'unit_price' => $l['unit'], 'quantity' => $l['qty'], 'line_total' => $l['unit'] * $l['qty'],
                     ]);
-                    $stock->adjust($l['p'], -$l['qty'], StockLogType::Order, "Order {$order->order_number}", order: $order);
+                    $stock->adjust($l['p'], -$l['qty'], StockLogType::Order, "Order {$order->order_number}", order: $order, variant: $l['v']);
                 }
                 $order->update(['stock_deducted_at' => $placedAt]);
                 $order->stockLogs()->update(['created_at' => $placedAt, 'updated_at' => $placedAt]);

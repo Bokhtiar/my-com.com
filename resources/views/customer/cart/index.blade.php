@@ -21,8 +21,9 @@
                         @php $product = $line['product']; @endphp
                         <x-card padding="p-4" class="flex gap-4">
                             <a href="{{ route('products.show', $product) }}" class="size-24 shrink-0 overflow-hidden rounded-xl bg-primary-50 sm:size-28">
-                                @if ($product->mainImage)
-                                    <img src="{{ Storage::url($product->mainImage->path) }}" alt="{{ $product->name }}" class="size-full object-cover">
+                                @php $picture = $line['variant']?->image ?? $product->mainImage; @endphp
+                                @if ($picture)
+                                    <img src="{{ Storage::url($picture->path) }}" alt="{{ $product->name }}" class="size-full object-cover">
                                 @endif
                             </a>
 
@@ -31,7 +32,7 @@
                                     <div class="min-w-0">
                                         <a href="{{ route('products.show', $product) }}" class="line-clamp-2 font-semibold hover:text-primary-700">{{ $product->name }}</a>
                                         <p class="mt-0.5 text-xs text-muted">
-                                            {{ collect(['Size' => $line['size'], 'Color' => $line['color']])->filter()->map(fn ($v, $k) => "$k: $v")->implode(' · ') ?: $product->category->name }}
+                                            {{ $line['variant_name'] ?? $product->category->name }}
                                         </p>
                                     </div>
                                     <form method="POST" action="{{ route('cart.destroy', $line['key']) }}">
@@ -44,7 +45,7 @@
 
                                 @unless ($line['in_stock'])
                                     <p class="mt-2 text-xs font-medium text-red-600">
-                                        {{ $product->stock > 0 ? "Only {$product->stock} left — please reduce the quantity." : 'Out of stock — please remove this item.' }}
+                                        {{ $line['stock'] > 0 ? "Only {$line['stock']} left — please reduce the quantity." : 'Out of stock — please remove this item.' }}
                                     </p>
                                 @endunless
 
@@ -58,7 +59,7 @@
                                         </button>
                                         <span class="w-9 text-center text-sm font-semibold">{{ $line['quantity'] }}</span>
                                         <button type="submit" name="quantity" value="{{ $line['quantity'] + 1 }}"
-                                            @disabled($line['quantity'] >= min($product->stock, \App\Services\Customer\CartService::MAX_QUANTITY))
+                                            @disabled($line['quantity'] >= min($line['stock'], \App\Services\Customer\CartService::MAX_QUANTITY))
                                             class="p-2.5 text-muted hover:text-ink disabled:opacity-30" aria-label="Increase quantity">
                                             <x-icon name="plus" class="size-4" />
                                         </button>

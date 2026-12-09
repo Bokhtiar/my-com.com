@@ -66,6 +66,9 @@
                                         <div class="min-w-0">
                                             <a href="{{ route('admin.products.edit', $product) }}" class="block max-w-xs truncate font-medium hover:text-primary-700">{{ $product->name }}</a>
                                             <p class="text-xs text-muted">{{ $product->category?->name }}</p>
+                                            @if ($product->variant_stock_review)
+                                                <a href="{{ route('admin.products.edit', $product) }}" class="mt-1 inline-block rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-semibold text-amber-800 hover:bg-amber-200">Check variant stock</a>
+                                            @endif
                                         </div>
                                     </div>
                                 </td>

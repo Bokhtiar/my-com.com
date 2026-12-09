@@ -31,7 +31,7 @@ class StockController extends Controller
     public function show(Product $product): View
     {
         return view('admin.stock.show', [
-            'product' => $product->load('mainImage', 'category:id,name', 'productVariants'),
+            'product' => $product->load('mainImage', 'category:id,name', 'variants'),
             'logs' => $this->stock->history($product),
         ]);
     }
@@ -40,7 +40,7 @@ class StockController extends Controller
     {
         $data = $request->validated();
         // Only a variant of this product (404 otherwise)
-        $variant = $product->has_variants ? $product->productVariants()->findOrFail($data['variant_id']) : null;
+        $variant = $product->has_variants ? $product->variants()->findOrFail($data['variant_id']) : null;
 
         $updated = $this->stock->manualAdjust($product, $data['direction'], (int) $data['quantity'], $data['note'] ?? null, $request->user('admin'), $variant);
 

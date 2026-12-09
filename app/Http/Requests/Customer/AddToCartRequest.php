@@ -18,8 +18,8 @@ class AddToCartRequest extends FormRequest
         return [
             'product_id' => ['required', 'integer'],
             'quantity' => ['required', 'integer', 'min:1', 'max:'.CartService::MAX_QUANTITY],
-            'size' => ['nullable', 'string', 'max:50'],
-            'color' => ['nullable', 'string', 'max:50'],
+            // Needed for a product with sizes/colors; checked against the product in CartService
+            'variant_id' => ['nullable', 'integer'],
         ];
     }
 }

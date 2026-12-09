@@ -29,10 +29,10 @@ class CheckoutTest extends TestCase
 
         $this->admin = $this->storeUser(['name' => 'A', 'email' => 'a@test.com', 'password' => 'x']);
         $category = Category::create(['name' => 'Shop', 'slug' => 'shop']);
-        $this->shirt = Product::create([
+        $this->shirt = $this->withVariants(Product::create([
             'category_id' => $category->id, 'name' => 'Polo Shirt', 'slug' => 'polo', 'price' => 1000, 'discount_price' => 800,
-            'stock' => 10, 'low_stock_threshold' => 2, 'variants' => ['sizes' => ['M', 'L']],
-        ]);
+            'low_stock_threshold' => 2,
+        ]), ['Size' => ['M', 'L']], 10); // M 5, L 5
         $this->mug = Product::create(['category_id' => $category->id, 'name' => 'Coffee Mug', 'slug' => 'mug', 'price' => 300, 'stock' => 5, 'low_stock_threshold' => 2]);
     }
 
@@ -50,7 +50,7 @@ class CheckoutTest extends TestCase
 
     private function fillCart(): void
     {
-        $this->post(route('cart.store'), ['product_id' => $this->shirt->id, 'quantity' => 2, 'size' => 'M']);
+        $this->post(route('cart.store'), ['product_id' => $this->shirt->id, 'quantity' => 2, 'variant_id' => $this->variantOf($this->shirt, 'M')->id]);
         $this->post(route('cart.store'), ['product_id' => $this->mug->id, 'quantity' => 1]);
     }
 
@@ -90,18 +90,32 @@ class CheckoutTest extends TestCase
         $this->assertNotNull($order->stock_deducted_at);
         $this->assertMatchesRegularExpression('/^ORD-\d{6}-\d{5}$/', $order->order_number);
 
+        // The item keeps its own copy of name, option, SKU and prices
+        $m = $this->variantOf($this->shirt, 'M');
         $shirtItem = $order->items->firstWhere('product_id', $this->shirt->id);
-        $this->assertSame(['size' => 'M'], $shirtItem->variant);
+        $this->assertSame($m->id, $shirtItem->variant_id);
+        $this->assertSame(['Size' => 'M'], $shirtItem->variant);
+        $this->assertSame('M', $shirtItem->variant_name);
+        $this->assertSame('1000.00', $shirtItem->regular_price);
         $this->assertSame('800.00', $shirtItem->unit_price);
         $this->assertSame(2, $shirtItem->quantity);
 
-        // Stock taken out + logged against the order
+        // Stock taken out of the variant + logged against the order
+        $this->assertSame(3, $m->fresh()->stock);
         $this->assertSame(8, $this->shirt->fresh()->stock);
         $this->assertSame(4, $this->mug->fresh()->stock);
         $log = $this->shirt->stockLogs()->first();
         $this->assertSame(StockLogType::Order, $log->type);
         $this->assertSame(-2, $log->quantity);
+        $this->assertSame('M', $log->variant_name);
         $this->assertSame($order->id, $log->order_id);
+
+        // Later price changes or deleting the variant don't touch the order
+        $m->update(['price' => 5000]);
+        $this->shirt->update(['name' => 'Renamed', 'price' => 9000]);
+        $shirtItem->refresh();
+        $this->assertSame(['Polo Shirt', '800.00', '1000.00', 'M'], [$shirtItem->product_name, $shirtItem->unit_price, $shirtItem->regular_price, $shirtItem->variant_name]);
+        $this->get(route('checkout.complete', $order))->assertSee('Polo Shirt')->assertSee('Size: M')->assertSee('৳1,600');
 
         // Cart and checkout session cleared, admin notified
         $this->assertEmpty($this->cartItems());
@@ -138,7 +152,7 @@ class CheckoutTest extends TestCase
         $this->post(route('cart.store'), ['product_id' => $this->mug->id, 'quantity' => 1]);
         $cart = $this->cartItems();
 
-        $this->post(route('buy-now'), ['product_id' => $this->shirt->id, 'quantity' => 1, 'size' => 'L']);
+        $this->post(route('buy-now'), ['product_id' => $this->shirt->id, 'quantity' => 1, 'variant_id' => $this->variantOf($this->shirt, 'L')->id]);
         $this->post(route('checkout.details'), $this->details(['buy_now' => 1]))->assertRedirect(route('checkout.confirm'));
         $this->get(route('checkout.confirm'))->assertSee('Polo Shirt')->assertDontSee('Coffee Mug');
         $this->post(route('checkout.store'), ['payment_method' => 'cod']);

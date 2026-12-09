@@ -139,7 +139,7 @@ class AccountTest extends TestCase
     {
         $customer = $this->customer();
         Cart::create(['customer_id' => $customer->id, 'token' => 'saved-before', 'items' => [
-            $this->mug->id.'-x' => ['product_id' => $this->mug->id, 'size' => null, 'color' => null, 'quantity' => 2],
+            $this->mug->id.'-0' => ['product_id' => $this->mug->id, 'variant_id' => null, 'quantity' => 2],
         ]]);
 
         // As a guest: one more mug and a lamp

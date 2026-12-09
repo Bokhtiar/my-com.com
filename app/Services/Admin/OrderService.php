@@ -7,6 +7,7 @@ use App\Enums\StockLogType;
 use App\Exceptions\ServiceException;
 use App\Models\Order;
 use App\Models\Product;
+use App\Models\ProductVariant;
 use App\Models\User;
 use App\Services\Customer\OrderSmsService;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
@@ -117,12 +118,26 @@ class OrderService
     /** Put the order's items back into stock (restore) or take them out again */
     private function moveStock(Order $order, User $admin, bool $restore): void
     {
-        $items = $order->items()->whereNotNull('product_id')->orderBy('product_id')->get();
+        $items = $order->items()->whereNotNull('product_id')->orderBy('product_id')->orderBy('variant_id')->get();
 
         foreach ($items as $item) {
             $product = Product::find($item->product_id);
             if (! $product) {
                 continue;
+            }
+
+            // A variant product: the item's own variant. If it was removed since (or the item
+            // has none), cancelling has nowhere to put the stock, and reopening can't sell it.
+            $variant = null;
+            if ($product->has_variants) {
+                $variant = $item->variant_id ? ProductVariant::find($item->variant_id) : null;
+                if (! $variant) {
+                    if ($restore) {
+                        continue;
+                    }
+                    $name = $item->product_name.($item->variant_name ? " ({$item->variant_name})" : '');
+                    throw new ServiceException("{$name} is no longer sold, so this order can't be reopened.");
+                }
             }
 
             $this->stock->adjust(
@@ -132,6 +147,7 @@ class OrderService
                 $restore ? "Order {$order->order_number} cancelled" : "Order {$order->order_number} reopened",
                 $admin,
                 $order,
+                $variant,
             );
         }
     }

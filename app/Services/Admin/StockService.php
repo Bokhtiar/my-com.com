@@ -94,7 +94,7 @@ class StockService
     /** products.stock = sum of the active variants (what can be sold) */
     public function syncFromVariants(Product $product): void
     {
-        $product->update(['stock' => (int) $product->productVariants()->where('is_active', true)->sum('stock')]);
+        $product->update(['stock' => (int) $product->variants()->where('is_active', true)->sum('stock')]);
     }
 
     /**
@@ -103,7 +103,7 @@ class StockService
     public function paginate(array $filters): LengthAwarePaginator
     {
         return Product::query()
-            ->with(['category:id,name', 'mainImage', 'productVariants'])
+            ->with(['category:id,name', 'mainImage', 'variants'])
             ->when(trim($filters['q'] ?? ''), fn ($q, $term) => $q->where('name', 'like', "%{$term}%"))
             ->when($filters['category'] ?? null, fn ($q, $id) => $q->where('category_id', $id))
             ->when(($filters['level'] ?? null) === 'low', fn ($q) => $q->lowStock()->where('stock', '>', 0))

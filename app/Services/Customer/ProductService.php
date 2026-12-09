@@ -27,7 +27,7 @@ class ProductService
     public function paginate(array $filters): LengthAwarePaginator
     {
         $query = $this->visible()
-            ->with(['mainImage', 'category:id,name'])
+            ->with(['mainImage', 'category:id,name', 'variants'])
             ->when($filters['q'] ?? null, function (Builder $q, string $term) {
                 $q->where(fn ($w) => $w->where('name', 'like', "%{$term}%")
                     ->orWhere('short_description', 'like', "%{$term}%"));
@@ -67,7 +67,7 @@ class ProductService
     {
         abort_unless($this->visible()->whereKey($product->id)->exists(), 404);
 
-        return $product->load(['images', 'category']);
+        return $product->load(['images', 'category', 'options.values', 'variants' => fn ($q) => $q->where('is_active', true)]);
     }
 
     public function related(Product $product, int $limit = 4): Collection
@@ -75,7 +75,7 @@ class ProductService
         return $this->visible()
             ->where('category_id', $product->category_id)
             ->whereKeyNot($product->id)
-            ->with(['mainImage', 'category:id,name'])
+            ->with(['mainImage', 'category:id,name', 'variants'])
             ->orderByDesc('stock')
             ->latest('id')
             ->take($limit)

@@ -11,7 +11,7 @@
             <div class="min-w-0 flex-1">
                 <p class="truncate text-sm font-semibold">{{ $line['product']->name }}</p>
                 <p class="text-xs text-muted">
-                    {{ collect(['Size' => $line['size'], 'Color' => $line['color']])->filter()->map(fn ($v, $k) => "$k: $v")->implode(' · ') ?: config('shop.currency_symbol').number_format($line['unit_price']).' each' }}
+                    {{ $line['variant_name'] ?? config('shop.currency_symbol').number_format($line['unit_price']).' each' }}
                 </p>
             </div>
             <span class="text-sm font-semibold">{{ config('shop.currency_symbol') }}{{ number_format($line['line_total']) }}</span>

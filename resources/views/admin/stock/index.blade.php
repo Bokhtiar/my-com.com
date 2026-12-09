@@ -55,7 +55,7 @@
                     <tbody class="divide-y divide-line/60">
                         @foreach ($products as $product)
                             @php
-                                $variants = $product->has_variants ? $product->productVariants : collect();
+                                $variants = $product->has_variants ? $product->variants : collect();
                                 $low = $product->has_variants
                                     ? $variants->where('is_active', true)->contains(fn ($v) => $v->isLow($product))
                                     : $product->stock <= $product->low_stock_threshold;
@@ -74,6 +74,11 @@
                                                 {{ $product->category?->name }}
                                                 @if ($product->has_variants) · {{ $variants->count() }} variants @endif
                                             </p>
+                                            @if ($product->variant_stock_review)
+                                                {{-- Staff can't open the product form; they still see the note --}}
+                                                <a @can('catalog') href="{{ route('admin.products.edit', $product) }}" @endcan
+                                                    class="mt-1 inline-block rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-semibold text-amber-800">Check variant stock</a>
+                                            @endif
                                         </div>
                                     </div>
                                 </td>

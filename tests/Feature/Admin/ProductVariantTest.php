@@ -63,12 +63,12 @@ class ProductVariantTest extends TestCase
 
     private function variant(Product $product, string $key): ProductVariant
     {
-        return $product->productVariants()->where('option_key', $key)->firstOrFail();
+        return $product->variants()->where('option_key', $key)->firstOrFail();
     }
 
     private function formRows(Product $product, array $changes = []): array
     {
-        return $product->productVariants()->get()->map(fn (ProductVariant $v) => array_merge([
+        return $product->variants()->get()->map(fn (ProductVariant $v) => array_merge([
             'key' => $v->option_key, 'stock' => $v->stock, 'stock_original' => $v->stock,
             'price' => $v->price, 'discount_price' => $v->discount_price, 'sku' => $v->sku, 'is_active' => $v->is_active ? '1' : '0',
         ], $changes[$v->option_key] ?? []))->all();
@@ -81,7 +81,7 @@ class ProductVariantTest extends TestCase
         $this->assertTrue($product->has_variants);
         $this->assertSame(['Size', 'Color'], $product->options()->pluck('name')->all());
         $this->assertSame(['S', 'M'], $product->options()->first()->values()->pluck('value')->all()); // "s" was a repeat
-        $this->assertSame(['S / Red', 'S / Blue', 'M / Red', 'M / Blue'], $product->productVariants()->get()->map->label()->all());
+        $this->assertSame(['S / Red', 'S / Blue', 'M / Red', 'M / Blue'], $product->variants()->get()->map->label()->all());
 
         // Product stock = active variants only (M / Blue is off)
         $this->assertSame(6, $product->stock);
@@ -128,7 +128,7 @@ class ProductVariantTest extends TestCase
         ], $rows))->assertSessionHasNoErrors();
 
         $product->refresh();
-        $this->assertSame(['S / Red', 'S / Blue', 'L / Red', 'L / Blue'], $product->productVariants()->get()->map->label()->all());
+        $this->assertSame(['S / Red', 'S / Blue', 'L / Red', 'L / Blue'], $product->variants()->get()->map->label()->all());
         $this->assertSame($red->id, $this->variant($product, 'size:s|color:red')->id);
         $this->assertSame(5, $this->variant($product, 'size:s|color:red')->stock);
         $this->assertSame(1, $this->variant($product, 'size:s|color:blue')->stock); // the order is not undone
@@ -168,7 +168,7 @@ class ProductVariantTest extends TestCase
         $this->post(route('admin.products.store'), $this->payload(['has_variants' => '0', 'stock' => 10]));
         $product = Product::firstOrFail();
         $this->assertSame(10, $product->stock);
-        $this->assertSame(0, $product->productVariants()->count());
+        $this->assertSame(0, $product->variants()->count());
 
         // On: the 10 are taken out (logged), variants bring their own
         $this->put(route('admin.products.update', $product), $this->payload(['stock_original' => 10]))->assertSessionHasNoErrors();
@@ -239,7 +239,7 @@ class ProductVariantTest extends TestCase
 
         $this->put(route('admin.products.update', $other), $this->payload(['name' => 'Pic', 'options' => [['name' => 'Size', 'values' => 'S']]],
             [['key' => 'size:s', 'stock' => 1, 'is_active' => '1', 'image_id' => $other->images()->first()->id]]))->assertSessionHasNoErrors();
-        $this->assertTrue($other->productVariants()->first()->image->is($other->images()->first()));
+        $this->assertTrue($other->variants()->first()->image->is($other->images()->first()));
     }
 
     public function test_stock_service_needs_a_variant_and_alerts_per_variant(): void

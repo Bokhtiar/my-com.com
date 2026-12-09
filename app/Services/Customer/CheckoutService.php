@@ -8,6 +8,7 @@ use App\Enums\StockLogType;
 use App\Exceptions\ServiceException;
 use App\Models\Order;
 use App\Models\Product;
+use App\Models\ProductVariant;
 use App\Notifications\Admin\NewOrderNotification;
 use App\Services\Admin\StockService;
 use Illuminate\Support\Collection;
@@ -96,21 +97,30 @@ class CheckoutService
                 'status' => OrderStatus::Pending,
             ]);
 
-            // Same product order every time, so two checkouts never lock rows in opposite order
-            foreach ($review['lines']->sortBy(fn ($line) => $line['product']->id) as $line) {
+            // Same product/variant order every time, so two checkouts never lock rows in opposite order
+            $sorted = $review['lines']->sortBy(fn ($line) => [$line['product']->id, $line['variant']?->id ?? 0]);
+            foreach ($sorted as $line) {
                 /** @var Product $product */
                 $product = $line['product'];
+                /** @var ProductVariant|null $variant */
+                $variant = $line['variant'];
 
+                // The order keeps its own copy of name, option, SKU and prices: later changes
+                // to the product or variant (or deleting them) never change this order
                 $order->items()->create([
                     'product_id' => $product->id,
+                    'variant_id' => $variant?->id,
                     'product_name' => $product->name,
-                    'variant' => array_filter(['size' => $line['size'], 'color' => $line['color']]) ?: null,
+                    'variant' => $variant?->options,
+                    'variant_name' => $variant?->label(),
+                    'sku' => $variant?->sku,
+                    'regular_price' => $variant ? $variant->regularPrice($product) : $product->price,
                     'unit_price' => $line['unit_price'],
                     'quantity' => $line['quantity'],
                     'line_total' => $line['line_total'],
                 ]);
 
-                $this->stock->adjust($product, -$line['quantity'], StockLogType::Order, "Order {$order->order_number}", order: $order);
+                $this->stock->adjust($product, -$line['quantity'], StockLogType::Order, "Order {$order->order_number}", order: $order, variant: $variant);
             }
 
             $order->update(['stock_deducted_at' => now()]);
@@ -182,10 +192,10 @@ class CheckoutService
 
         $short = $lines->first(fn ($line) => ! $line['in_stock']);
         if ($short) {
-            $p = $short['product'];
-            throw new ServiceException($p->stock > 0
-                ? "Only {$p->stock} {$p->name} left in stock. Please update your cart."
-                : "Sorry, {$p->name} is out of stock. Please remove it from your cart.");
+            $name = $short['product']->name.($short['variant_name'] ? " ({$short['variant_name']})" : '');
+            throw new ServiceException($short['stock'] > 0
+                ? "Only {$short['stock']} {$name} left in stock. Please update your cart."
+                : "Sorry, {$name} is out of stock. Please remove it from your cart.");
         }
 
         return $lines;

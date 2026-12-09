@@ -64,7 +64,7 @@
                         <td class="py-2.5 text-muted">{{ $loop->iteration }}</td>
                         <td class="py-2.5">
                             {{ $item->product_name }}
-                            @if ($item->variant)<span class="block text-xs text-muted">{{ collect($item->variant)->map(fn ($v, $k) => ucfirst($k).": $v")->implode(' · ') }}</span>@endif
+                            @if ($item->variant)<span class="block text-xs text-muted">{{ $item->optionsText() }}</span>@endif
                         </td>
                         <td class="py-2.5 text-right">{{ $symbol }}{{ number_format($item->unit_price, 2) }}</td>
                         <td class="py-2.5 text-right">{{ $item->quantity }}</td>

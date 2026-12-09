@@ -25,7 +25,7 @@
                         <div>
                             <p class="font-medium">{{ $item->product_name }} <span class="text-muted">× {{ $item->quantity }}</span></p>
                             @if ($item->variant)
-                                <p class="text-xs text-muted">{{ collect($item->variant)->map(fn ($v, $k) => ucfirst($k).": $v")->implode(' · ') }}</p>
+                                <p class="text-xs text-muted">{{ $item->optionsText() }}</p>
                             @endif
                         </div>
                         <span class="font-semibold">{{ $symbol }}{{ number_format($item->line_total) }}</span>

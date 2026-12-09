@@ -6,13 +6,14 @@ use App\Exceptions\ServiceException;
 use App\Models\Cart;
 use App\Models\Customer;
 use App\Models\Product;
+use App\Models\ProductVariant;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cookie;
 use Illuminate\Support\Str;
 
 /**
- * Guest cart. Only product id, variant and quantity are stored; prices and stock
- * are always read fresh from the database.
+ * Guest cart. Only product id, variant id and quantity are stored; prices and stock
+ * are always read fresh from the database (a variant's own price, else the product's).
  *
  * Two bags:
  *  - "cart": saved in the carts table and never expires. The browser keeps the cart
@@ -37,30 +38,28 @@ class CartService
     /** The cart row is looked up once per request and kept on the request (services may be reused) */
     private const MEMO = 'cart_record';
 
-    public function add(int $productId, int $quantity, ?string $size = null, ?string $color = null): void
+    public function add(int $productId, int $quantity, ?int $variantId = null): void
     {
-        $product = $this->findPurchasable($productId);
-        [$size, $color] = $this->checkVariant($product, $size, $color);
+        [$product, $variant] = $this->findPurchasable($productId, $variantId);
 
         $lines = $this->raw(self::CART);
-        $key = $this->key($product->id, $size, $color);
+        $key = $this->key($product->id, $variant?->id);
         $newQuantity = ($lines[$key]['quantity'] ?? 0) + $quantity;
 
-        $this->checkStock($product, $newQuantity);
+        $this->checkStock($product, $variant, $newQuantity);
 
-        $lines[$key] = $this->line($product, $size, $color, $newQuantity);
+        $lines[$key] = $this->line($product, $variant, $newQuantity);
         $this->save(self::CART, $lines);
     }
 
     /** Replaces the Buy Now bag with this one item */
-    public function buyNow(int $productId, int $quantity, ?string $size = null, ?string $color = null): void
+    public function buyNow(int $productId, int $quantity, ?int $variantId = null): void
     {
-        $product = $this->findPurchasable($productId);
-        [$size, $color] = $this->checkVariant($product, $size, $color);
-        $this->checkStock($product, $quantity);
+        [$product, $variant] = $this->findPurchasable($productId, $variantId);
+        $this->checkStock($product, $variant, $quantity);
 
         $this->save(self::BUY_NOW, [
-            $this->key($product->id, $size, $color) => $this->line($product, $size, $color, $quantity),
+            $this->key($product->id, $variant?->id) => $this->line($product, $variant, $quantity),
         ]);
     }
 
@@ -72,9 +71,9 @@ class CartService
             throw new ServiceException('This item is no longer in your cart.');
         }
 
-        $product = $this->findPurchasable($lines[$key]['product_id']);
+        [$product, $variant] = $this->findPurchasable($lines[$key]['product_id'], $lines[$key]['variant_id'] ?? null);
 
-        $this->checkStock($product, $quantity);
+        $this->checkStock($product, $variant, $quantity);
 
         $lines[$key]['quantity'] = $quantity;
         $this->save(self::CART, $lines);
@@ -106,9 +105,10 @@ class CartService
     }
 
     /**
-     * Cart lines with fresh product data. Lines whose product was deleted or hidden are dropped.
+     * Cart lines with fresh product data. Lines whose product (or variant) was deleted,
+     * hidden or turned off are dropped.
      *
-     * @return Collection<string, array{key: string, product: Product, size: ?string, color: ?string, quantity: int, unit_price: float, line_total: float, in_stock: bool}>
+     * @return Collection<string, array{key: string, product: Product, variant: ?ProductVariant, variant_name: ?string, quantity: int, unit_price: float, line_total: float, stock: int, in_stock: bool}>
      */
     public function lines(string $bag = self::CART): Collection
     {
@@ -124,24 +124,31 @@ class CartService
             ->get()
             ->keyBy('id');
 
-        $valid = array_filter($raw, fn ($line) => $products->has($line['product_id']));
+        $variants = ProductVariant::where('is_active', true)
+            ->whereIn('id', collect($raw)->pluck('variant_id')->filter())
+            ->get()
+            ->keyBy('id');
+
+        $valid = array_filter($raw, fn ($line) => $this->resolve($line, $products, $variants) !== null);
         if (count($valid) !== count($raw)) {
             $this->save($bag, $valid);
         }
 
-        return collect($valid)->map(function (array $line, string $key) use ($products) {
-            $product = $products[$line['product_id']];
-            $unit = $this->unitPrice($product);
+        return collect($valid)->map(function (array $line, string $key) use ($products, $variants) {
+            [$product, $variant] = $this->resolve($line, $products, $variants);
+            $unit = $this->unitPrice($product, $variant);
+            $stock = ($variant ?? $product)->stock;
 
             return [
                 'key' => $key,
                 'product' => $product,
-                'size' => $line['size'],
-                'color' => $line['color'],
+                'variant' => $variant,
+                'variant_name' => $variant?->label(),
                 'quantity' => $line['quantity'],
                 'unit_price' => $unit,
                 'line_total' => round($unit * $line['quantity'], 2),
-                'in_stock' => $product->stock >= $line['quantity'],
+                'stock' => $stock,
+                'in_stock' => $stock >= $line['quantity'],
             ];
         });
     }
@@ -152,15 +159,58 @@ class CartService
     }
 
     /** The price the customer pays for one unit */
-    public function unitPrice(Product $product): float
+    public function unitPrice(Product $product, ?ProductVariant $variant = null): float
     {
-        return (float) ($product->discount_price ?? $product->price);
+        return $variant ? $variant->salePrice($product) : (float) ($product->discount_price ?? $product->price);
     }
 
-    private function findPurchasable(int $productId): Product
+    /**
+     * The line's product and variant, or null when it can't be bought any more.
+     * A product with variants needs one of its own active variants; one without takes none.
+     *
+     * @return array{0: Product, 1: ?ProductVariant}|null
+     */
+    private function resolve(array $line, Collection $products, Collection $variants): ?array
     {
-        return $this->purchasableQuery()->find($productId)
+        $product = $products->get($line['product_id']);
+        $variant = $variants->get($line['variant_id'] ?? 0);
+
+        if (! $product) {
+            return null;
+        }
+        if ($product->has_variants) {
+            return $variant && (int) $variant->product_id === (int) $product->id ? [$product, $variant] : null;
+        }
+
+        return empty($line['variant_id']) ? [$product, null] : null;
+    }
+
+    /** @return array{0: Product, 1: ?ProductVariant} */
+    private function findPurchasable(int $productId, ?int $variantId): array
+    {
+        $product = $this->purchasableQuery()->find($productId)
             ?? throw new ServiceException('This product is no longer available.');
+
+        if (! $product->has_variants) {
+            return [$product, null];
+        }
+
+        if (! $variantId) {
+            throw new ServiceException('Please choose '.$this->optionNames($product).'.');
+        }
+
+        $variant = $product->variants()->where('is_active', true)->find($variantId)
+            ?? throw new ServiceException('This option is no longer available. Please choose again.');
+
+        return [$product, $variant];
+    }
+
+    /** "size and color" */
+    private function optionNames(Product $product): string
+    {
+        $names = $product->options()->pluck('name')->map(fn ($n) => mb_strtolower($n));
+
+        return $names->isEmpty() ? 'an option' : $names->join(', ', ' and ');
     }
 
     /** Products that can be bought: active and in an active category */
@@ -169,47 +219,31 @@ class CartService
         return Product::active()->whereHas('category', fn ($q) => $q->active());
     }
 
-    /**
-     * Size/color must be one of the product's options when it has them; ignored otherwise.
-     *
-     * @return array{0: ?string, 1: ?string}
-     */
-    private function checkVariant(Product $product, ?string $size, ?string $color): array
+    private function checkStock(Product $product, ?ProductVariant $variant, int $quantity): void
     {
-        $sizes = $product->variants['sizes'] ?? [];
-        $colors = $product->variants['colors'] ?? [];
+        $name = $product->name.($variant ? ' ('.$variant->label().')' : '');
+        $stock = ($variant ?? $product)->stock;
 
-        if ($sizes && ! in_array($size, $sizes, true)) {
-            throw new ServiceException('Please choose a size.');
+        if ($stock < 1) {
+            throw new ServiceException("Sorry, {$name} is out of stock.");
         }
-        if ($colors && ! in_array($color, $colors, true)) {
-            throw new ServiceException('Please choose a color.');
-        }
-
-        return [$sizes ? $size : null, $colors ? $color : null];
-    }
-
-    private function checkStock(Product $product, int $quantity): void
-    {
-        if ($product->stock < 1) {
-            throw new ServiceException("Sorry, {$product->name} is out of stock.");
-        }
-        if ($quantity > $product->stock) {
-            throw new ServiceException("Only {$product->stock} {$product->name} left in stock.");
+        if ($quantity > $stock) {
+            throw new ServiceException("Only {$stock} {$name} left in stock.");
         }
         if ($quantity > self::MAX_QUANTITY) {
             throw new ServiceException('You can buy at most '.self::MAX_QUANTITY.' of one item per order.');
         }
     }
 
-    private function line(Product $product, ?string $size, ?string $color, int $quantity): array
+    private function line(Product $product, ?ProductVariant $variant, int $quantity): array
     {
-        return ['product_id' => $product->id, 'size' => $size, 'color' => $color, 'quantity' => $quantity];
+        return ['product_id' => $product->id, 'variant_id' => $variant?->id, 'quantity' => $quantity];
     }
 
-    private function key(int $productId, ?string $size, ?string $color): string
+    /** "12-34" (product 12, variant 34) or "12-0" */
+    private function key(int $productId, ?int $variantId): string
     {
-        return $productId.'-'.substr(md5($size.'|'.$color), 0, 8);
+        return $productId.'-'.($variantId ?? 0);
     }
 
     private function raw(string $bag): array

@@ -23,6 +23,12 @@ class OrderItem extends Model
         ];
     }
 
+    /** "Size: M · Color: Red", from this row's own copy (old orders: {"size": "M"}) */
+    public function optionsText(): string
+    {
+        return collect($this->variant ?? [])->map(fn ($v, $k) => ucfirst($k).": {$v}")->implode(' · ');
+    }
+
     public function order(): BelongsTo
     {
         return $this->belongsTo(Order::class);

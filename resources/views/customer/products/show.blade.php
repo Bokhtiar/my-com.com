@@ -2,11 +2,31 @@
 
 @php
     $images = $product->images;
-    $sale = $product->discount_price !== null;
+    [$amount, $original, $from] = $product->listPrice();
     $inStock = $product->stock > 0;
-    $sizes = $product->variants['sizes'] ?? [];
-    $colors = $product->variants['colors'] ?? [];
-    $maxQty = min($product->stock, \App\Services\Customer\CartService::MAX_QUANTITY);
+
+    // For the option buttons (only active variants are loaded)
+    $page = [
+        'qty' => (int) old('quantity', 1),
+        'max' => \App\Services\Customer\CartService::MAX_QUANTITY,
+        'oldVariant' => old('variant_id'),
+        'options' => $product->has_variants
+            ? $product->options->map(fn ($o) => ['name' => $o->name, 'values' => $o->values->pluck('value')])->values()
+            : [],
+        'variants' => $product->has_variants
+            ? $product->variants->map(fn ($v) => [
+                'id' => $v->id,
+                'options' => $v->options,
+                'price' => $v->salePrice($product),
+                'regular' => $v->regularPrice($product),
+                'stock' => $v->stock,
+                'image' => $v->product_image_id ? $images->search(fn ($img) => $img->id === $v->product_image_id) : null,
+            ])->values()
+            : [],
+        'stock' => $product->stock,
+        'low' => $product->low_stock_threshold,
+        'symbol' => config('shop.currency_symbol'),
+    ];
 @endphp
 
 @section('title', $product->name)
@@ -22,9 +42,9 @@
             <span class="text-ink">{{ $product->name }}</span>
         </nav>
 
-        <div class="mt-6 grid gap-8 lg:grid-cols-2 lg:gap-14">
+        <div class="mt-6 grid gap-8 lg:grid-cols-2 lg:gap-14" x-data="productPage(@js($page))">
             {{-- Gallery --}}
-            <div x-data="{ active: 0 }" class="lg:sticky lg:top-28 lg:self-start">
+            <div class="lg:sticky lg:top-28 lg:self-start">
                 <div class="relative aspect-square overflow-hidden rounded-[1.5rem] border border-line/70 bg-primary-50">
                     @forelse ($images as $image)
                         <img src="{{ Storage::url($image->path) }}" alt="{{ $product->name }}"
@@ -34,9 +54,12 @@
                         <span class="flex size-full items-center justify-center text-primary-300"><x-icon name="image" class="size-16" /></span>
                     @endforelse
 
-                    @if ($sale)
-                        <x-badge variant="accent" class="absolute top-4 left-4 text-sm">-{{ round((1 - $product->discount_price / $product->price) * 100) }}%</x-badge>
+                    @if ($original)
+                        <x-badge variant="accent" class="absolute top-4 left-4 text-sm" x-show="!variant">-{{ round((1 - $amount / $original) * 100) }}%</x-badge>
                     @endif
+                    <template x-if="variant && variant.regular > variant.price">
+                        <x-badge variant="accent" class="absolute top-4 left-4 text-sm"><span x-text="`-${Math.round((1 - variant.price / variant.regular) * 100)}%`"></span></x-badge>
+                    </template>
 
                     @if ($images->count() > 1)
                         <button type="button" x-on:click="active = (active - 1 + {{ $images->count() }}) % {{ $images->count() }}" aria-label="Previous image"
@@ -74,49 +97,71 @@
 
                 <h1 class="mt-2 text-2xl leading-tight md:text-4xl">{{ $product->name }}</h1>
 
-                <x-price class="mt-4" size="lg" :amount="$product->discount_price ?? $product->price" :original="$sale ? $product->price : null" />
-                @if ($sale)
-                    <p class="mt-1 text-sm font-medium text-accent-600">You save {{ config('shop.currency_symbol') }}{{ number_format($product->price - $product->discount_price) }}</p>
-                @endif
+                {{-- Price: the chosen variant's, else the product's (or "From" the cheapest option) --}}
+                <div x-show="!variant">
+                    <div class="mt-4 flex items-baseline gap-2">
+                        @if ($from)<span class="text-sm text-muted">From</span>@endif
+                        <x-price size="lg" :amount="$amount" :original="$original" />
+                    </div>
+                    @if ($original && ! $from)
+                        <p class="mt-1 text-sm font-medium text-accent-600">You save {{ config('shop.currency_symbol') }}{{ number_format($original - $amount) }}</p>
+                    @endif
+                </div>
+                <template x-if="variant">
+                    <div>
+                        <p class="mt-4 flex flex-wrap items-baseline gap-2">
+                            <span class="text-2xl font-bold" :class="variant.regular > variant.price ? 'text-accent-600' : 'text-ink'" x-text="money(variant.price)"></span>
+                            <span x-show="variant.regular > variant.price" class="text-sm text-muted line-through" x-text="money(variant.regular)"></span>
+                        </p>
+                        <p x-show="variant.regular > variant.price" class="mt-1 text-sm font-medium text-accent-600" x-text="`You save ${money(variant.regular - variant.price)}`"></p>
+                    </div>
+                </template>
 
                 <div class="mt-4">
-                    @if (! $inStock)
+                    <template x-if="stockLeft() < 1">
                         <x-badge variant="danger">Out of stock</x-badge>
-                    @elseif ($product->stock <= $product->low_stock_threshold)
-                        <x-badge variant="warning">Only {{ $product->stock }} left — order soon</x-badge>
-                    @else
+                    </template>
+                    <template x-if="stockLeft() > 0 && stockLeft() <= low">
+                        <x-badge variant="warning"><span x-text="`Only ${stockLeft()} left — order soon`"></span></x-badge>
+                    </template>
+                    <template x-if="stockLeft() > low">
                         <x-badge variant="success">In stock</x-badge>
-                    @endif
+                    </template>
                 </div>
 
                 @if ($product->short_description)
                     <p class="mt-5 leading-relaxed text-muted">{{ $product->short_description }}</p>
                 @endif
 
-                <form method="POST" action="{{ route('cart.store') }}" class="mt-7 space-y-6 border-t border-line/70 pt-7"
-                    x-data="{ qty: {{ (int) old('quantity', 1) }}, max: {{ max($maxQty, 1) }} }">
+                <form method="POST" action="{{ route('cart.store') }}" class="mt-7 space-y-6 border-t border-line/70 pt-7">
                     @csrf
                     <input type="hidden" name="product_id" value="{{ $product->id }}">
 
-                    @foreach (['size' => $sizes, 'color' => $colors] as $field => $options)
-                        @if ($options)
+                    @if ($product->has_variants)
+                        <input type="hidden" name="variant_id" :value="variant ? variant.id : ''">
+                        @foreach ($product->options as $option)
                             <fieldset>
-                                <legend class="mb-2.5 text-sm font-semibold">{{ ucfirst($field) }}</legend>
+                                <legend class="mb-2.5 text-sm font-semibold">
+                                    {{ $option->name }}<span class="font-normal text-muted" x-show="selected[@js($option->name)]" x-text="`: ${selected[@js($option->name)]}`"></span>
+                                </legend>
                                 <div class="flex flex-wrap gap-2">
-                                    @foreach ($options as $option)
-                                        <label class="cursor-pointer">
-                                            <input type="radio" name="{{ $field }}" value="{{ $option }}" class="peer sr-only" required
-                                                @checked(old($field, count($options) === 1 ? $option : null) === $option)>
-                                            <span class="inline-flex min-w-12 items-center justify-center rounded-xl border border-line bg-surface px-4 py-2 text-sm font-medium transition
-                                                hover:border-primary-300 peer-checked:border-primary-600 peer-checked:bg-primary-600 peer-checked:text-white peer-focus-visible:ring-4 peer-focus-visible:ring-primary-200">
-                                                {{ $option }}
-                                            </span>
-                                        </label>
+                                    @foreach ($option->values as $value)
+                                        <button type="button" x-on:click="choose(@js($option->name), @js($value->value))"
+                                            :disabled="!available(@js($option->name), @js($value->value))"
+                                            :aria-pressed="selected[@js($option->name)] === @js($value->value)"
+                                            :class="selected[@js($option->name)] === @js($value->value)
+                                                ? 'border-primary-600 bg-primary-600 text-white'
+                                                : 'border-line bg-surface hover:border-primary-300'"
+                                            class="inline-flex min-w-12 items-center justify-center rounded-xl border px-4 py-2 text-sm font-medium transition
+                                                focus-visible:ring-4 focus-visible:ring-primary-200 focus-visible:outline-none disabled:cursor-not-allowed disabled:line-through disabled:opacity-40">
+                                            {{ $value->value }}
+                                        </button>
                                     @endforeach
                                 </div>
                             </fieldset>
-                        @endif
-                    @endforeach
+                        @endforeach
+                        <p x-show="!variant" class="-mt-2 text-xs text-muted">Choose {{ $product->options->pluck('name')->map(fn ($n) => Str::lower($n))->join(', ', ' and ') }}. Crossed-out options are out of stock; tap a chosen option again to clear it.</p>
+                    @endif
 
                     @if ($inStock)
                         <div>
@@ -137,10 +182,10 @@
                         </div>
 
                         <div class="grid gap-3 sm:grid-cols-2">
-                            <x-button type="submit" size="lg" variant="outline" class="w-full border-primary-600 text-primary-700">
+                            <x-button type="submit" size="lg" variant="outline" class="w-full border-primary-600 text-primary-700" x-bind:disabled="!canBuy()">
                                 <x-icon name="cart" /> Add to Cart
                             </x-button>
-                            <x-button type="submit" size="lg" variant="accent" class="w-full" formaction="{{ route('buy-now') }}">
+                            <x-button type="submit" size="lg" variant="accent" class="w-full" formaction="{{ route('buy-now') }}" x-bind:disabled="!canBuy()">
                                 Buy Now
                             </x-button>
                         </div>
@@ -184,3 +229,56 @@
         @endif
     </div>
 @endsection
+
+@push('scripts')
+    <script>
+        // Product page: option buttons → the matching variant (price, stock, picture)
+        function productPage(page) {
+            const hasVariants = page.options.length > 0;
+            const selected = Object.fromEntries(page.options.map((o) => [o.name, null]));
+
+            return {
+                active: 0,
+                qty: page.qty,
+                low: page.low,
+                selected,
+
+                init() {
+                    const old = page.variants.find((v) => String(v.id) === String(page.oldVariant));
+                    if (old) Object.assign(this.selected, old.options);
+                    // An option with one value is chosen already
+                    page.options.forEach((o) => { if (o.values.length === 1) this.selected[o.name] ??= o.values[0]; });
+
+                    this.$watch('variant', (v) => {
+                        if (v && v.image !== null) this.active = v.image;
+                        this.qty = Math.max(1, Math.min(this.qty, this.max));
+                    });
+                },
+                get variant() {
+                    if (!hasVariants || page.options.some((o) => !this.selected[o.name])) return null;
+                    return page.variants.find((v) => page.options.every((o) => v.options[o.name] === this.selected[o.name])) ?? null;
+                },
+                get max() {
+                    return Math.max(1, Math.min(page.max, hasVariants ? (this.variant?.stock ?? page.max) : page.stock));
+                },
+                stockLeft() {
+                    return this.variant ? this.variant.stock : page.stock;
+                },
+                canBuy() {
+                    return !hasVariants || (this.variant !== null && this.variant.stock > 0);
+                },
+                // A value can be picked when some variant with it, and with the other chosen values, is in stock
+                available(name, value) {
+                    return page.variants.some((v) => v.stock > 0 && v.options[name] === value
+                        && page.options.every((o) => o.name === name || !this.selected[o.name] || v.options[o.name] === this.selected[o.name]));
+                },
+                choose(name, value) {
+                    this.selected[name] = this.selected[name] === value ? null : value;
+                },
+                money(amount) {
+                    return page.symbol + Math.round(amount).toLocaleString('en-US');
+                },
+            };
+        }
+    </script>
+@endpush

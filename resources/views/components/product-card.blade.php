@@ -2,7 +2,7 @@
 
 @php
     $url = route('products.show', $product);
-    $sale = $product->discount_price !== null;
+    [$amount, $original, $from] = $product->listPrice();
     $outOfStock = $product->stock < 1;
 @endphp
 
@@ -16,8 +16,8 @@
         @endif
 
         <div class="absolute top-3 left-3 flex flex-col items-start gap-1.5">
-            @if ($sale)
-                <x-badge variant="accent">-{{ round((1 - $product->discount_price / $product->price) * 100) }}%</x-badge>
+            @if ($original)
+                <x-badge variant="accent">-{{ round((1 - $amount / $original) * 100) }}%</x-badge>
             @endif
         </div>
 
@@ -31,6 +31,9 @@
             <p class="text-xs text-muted">{{ $product->category->name }}</p>
         @endif
         <p class="line-clamp-2 text-sm font-semibold leading-snug group-hover:text-primary-700 sm:text-base">{{ $product->name }}</p>
-        <x-price class="mt-auto pt-1" :amount="$product->discount_price ?? $product->price" :original="$sale ? $product->price : null" />
+        <div class="mt-auto flex items-baseline gap-1.5 pt-1">
+            @if ($from)<span class="text-xs text-muted">From</span>@endif
+            <x-price :amount="$amount" :original="$original" />
+        </div>
     </div>
 </a>

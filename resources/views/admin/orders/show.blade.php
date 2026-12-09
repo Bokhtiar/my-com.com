@@ -43,7 +43,8 @@
                                 @endif
                                 <p class="text-xs text-muted">
                                     {{ $symbol }}{{ number_format($item->unit_price) }} × {{ $item->quantity }}
-                                    @if ($item->variant) · {{ collect($item->variant)->map(fn ($v, $k) => ucfirst($k).": $v")->implode(' · ') }} @endif
+                                    @if ($item->variant) · {{ $item->optionsText() }} @endif
+                                    @if ($item->sku) · SKU {{ $item->sku }} @endif
                                 </p>
                             </div>
                             <span class="font-semibold">{{ $symbol }}{{ number_format($item->line_total) }}</span>

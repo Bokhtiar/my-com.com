@@ -25,7 +25,7 @@
             </div>
             @if ($product->has_variants)
                 <ul class="divide-y divide-line/60 rounded-xl border border-line/70 text-sm">
-                    @foreach ($product->productVariants as $variant)
+                    @foreach ($product->variants as $variant)
                         <li @class(['flex items-center justify-between px-3 py-2', 'opacity-60' => ! $variant->is_active])>
                             <span>{{ $variant->label() }} @unless ($variant->is_active)<span class="text-xs text-muted">(off)</span>@endunless</span>
                             <span @class(['font-bold', 'text-red-600' => $variant->stock === 0, 'text-amber-600' => $variant->stock > 0 && $variant->isLow($product)])>{{ $variant->stock }}</span>
@@ -37,7 +37,7 @@
                 @csrf
                 <p class="text-sm font-semibold">Adjust stock</p>
                 @if ($product->has_variants)
-                    <x-select name="variant_id" label="Variant" :options="$product->productVariants->mapWithKeys(fn ($v) => [$v->id => $v->label().' ('.$v->stock.')'])"
+                    <x-select name="variant_id" label="Variant" :options="$product->variants->mapWithKeys(fn ($v) => [$v->id => $v->label().' ('.$v->stock.')'])"
                         placeholder="Choose variant" required />
                 @endif
                 <x-input name="quantity" type="number" min="1" label="Quantity" required />

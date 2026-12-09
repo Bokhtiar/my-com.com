@@ -78,8 +78,12 @@ class SignupAndStoresTest extends TestCase
         $this->assertSame(1, Banner::where('store_id', $store->id)->count());
         $this->assertSame(0, Product::where('store_id', $this->store->id)->count());
         $sample = Product::where('store_id', $store->id)->firstWhere('name', 'Classic Cotton T-Shirt');
-        $this->assertGreaterThan(0, $sample->stock);
-        $this->assertSame(1, $sample->stockLogs()->count());
+        // Sizes × colors became variants, the 40 in stock spread over them
+        $this->assertTrue($sample->has_variants);
+        $this->assertSame(40, $sample->stock);
+        $this->assertSame(['M / White', 'M / Black', 'L / White', 'L / Black', 'XL / White', 'XL / Black'], $sample->variants()->get()->map->label()->all());
+        $this->assertSame([7, 7, 7, 7, 6, 6], $sample->variants()->pluck('stock')->all());
+        $this->assertSame(6, $sample->stockLogs()->count());
         // Pictures point at the shared sample folder (storage/app/public/sample, in git)
         $this->assertSame('sample/product-01.webp', $sample->images()->first()->path);
         $this->assertSame('sample/category-5.webp', Category::where('store_id', $store->id)->firstWhere('name', 'Gadgets')->image);

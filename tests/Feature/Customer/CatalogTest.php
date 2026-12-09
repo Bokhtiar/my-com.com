@@ -4,6 +4,7 @@ namespace Tests\Feature\Customer;
 
 use App\Models\Category;
 use App\Models\Product;
+use App\Services\Admin\StockService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -67,7 +68,8 @@ class CatalogTest extends TestCase
 
     public function test_product_details_and_related(): void
     {
-        $product = $this->product('Runner Shoe', 2000, 1500, ['variants' => ['sizes' => ['40', '41']], 'description' => 'Light and comfy']);
+        $product = $this->product('Runner Shoe', 2000, 1500, ['description' => 'Light and comfy']);
+        $this->withVariants($product, ['Size' => ['40', '41']], 6);
         $this->product('Trail Shoe', 1800);
 
         $this->get(route('products.show', $product))->assertOk()
@@ -75,6 +77,29 @@ class CatalogTest extends TestCase
             ->assertSee('Light and comfy')->assertSee('41')
             ->assertSee('Add to Cart')->assertSee('Buy Now')
             ->assertSee('You may also like')->assertSee('Trail Shoe');
+    }
+
+    public function test_variant_product_shows_options_and_from_price(): void
+    {
+        $shoe = $this->withVariants($this->product('Trail Shoe', 2000), ['Size' => ['40', '41', '42'], 'Color' => ['Black']], 4);
+        $this->variantOf($shoe, '41 / Black')->update(['price' => 2500]);
+        $this->variantOf($shoe, '42 / Black')->update(['is_active' => false]);
+        $this->app->make(StockService::class)->syncFromVariants($shoe);
+
+        // Lists: "From" the cheapest active option
+        $this->get(route('products.index'))->assertSee('From')->assertSee('৳2,000');
+
+        // Details: a button per value; only active variants go to the page's script
+        $page = $this->get(route('products.show', $shoe))->assertOk()
+            ->assertSee('Size')->assertSee('Color')->assertSee('Choose size and color')
+            ->assertSee('name="variant_id"', false);
+        $this->assertStringContainsString((string) $this->variantOf($shoe, '41 / Black')->id, $page->getContent());
+        $this->assertStringNotContainsString('"id":'.$this->variantOf($shoe, '42 / Black')->id.',', $page->getContent());
+
+        // Same price for every option: no "From"
+        $cap = $this->withVariants($this->product('Plain Cap', 300), ['Size' => ['S', 'M']], 2);
+        [$amount, $original, $from] = $cap->load('variants')->listPrice();
+        $this->assertSame([300.0, null, false], [$amount, $original, $from]);
     }
 
     public function test_hidden_product_or_category_gives_404(): void

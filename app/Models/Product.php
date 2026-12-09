@@ -17,7 +17,7 @@ class Product extends Model
     protected $fillable = [
         'category_id', 'name', 'slug', 'short_description', 'description',
         'price', 'discount_price', 'stock', 'low_stock_threshold',
-        'offer_tag', 'variants', 'has_variants', 'is_active', 'is_sample',
+        'offer_tag', 'has_variants', 'variant_stock_review', 'is_active', 'is_sample',
     ];
 
     protected function casts(): array
@@ -28,8 +28,8 @@ class Product extends Model
             'stock' => 'integer',
             'low_stock_threshold' => 'integer',
             'offer_tag' => OfferTag::class,
-            'variants' => 'array', // old size/color lists (before variants); not used for new products
             'has_variants' => 'boolean',
+            'variant_stock_review' => 'boolean', // stock came from an old size/color list: owner should split it
             'is_active' => 'boolean',
             'is_sample' => 'boolean',
         ];
@@ -55,11 +55,8 @@ class Product extends Model
         return $this->hasMany(ProductOption::class)->orderBy('position');
     }
 
-    /**
-     * Variants not removed (removed ones that are in orders are soft-deleted).
-     * Not "variants": that name is the old size/color column until the shop pages use variants.
-     */
-    public function productVariants(): HasMany
+    /** Variants not removed (removed ones that are in orders are soft-deleted) */
+    public function variants(): HasMany
     {
         return $this->hasMany(ProductVariant::class)->orderBy('position');
     }
@@ -72,6 +69,28 @@ class Product extends Model
     public function stockLogs(): HasMany
     {
         return $this->hasMany(StockLog::class)->latest('id');
+    }
+
+    /**
+     * Price for product lists: [what the customer pays, price before discount or null,
+     * true when the options cost different amounts ("From ৳…")]. A variant product shows its
+     * cheapest active variant (load "variants" with the list to avoid a query per product).
+     *
+     * @return array{0: float, 1: ?float, 2: bool}
+     */
+    public function listPrice(): array
+    {
+        $active = $this->has_variants ? $this->variants->where('is_active', true) : collect();
+
+        if ($active->isEmpty()) {
+            return [(float) ($this->discount_price ?? $this->price), $this->discount_price !== null ? (float) $this->price : null, false];
+        }
+
+        $cheapest = $active->sortBy(fn (ProductVariant $v) => $v->salePrice($this))->first();
+        $sale = $cheapest->salePrice($this);
+        $regular = $cheapest->regularPrice($this);
+
+        return [$sale, $regular > $sale ? $regular : null, $active->map(fn (ProductVariant $v) => $v->salePrice($this))->unique()->count() > 1];
     }
 
     public function scopeActive(Builder $query): void
@@ -94,7 +113,7 @@ class Product extends Model
     {
         $query->where(fn (Builder $q) => $q
             ->where(fn (Builder $q) => $q->where('has_variants', false)->whereColumn('stock', '<=', 'low_stock_threshold'))
-            ->orWhere(fn (Builder $q) => $q->where('has_variants', true)->whereHas('productVariants', fn (Builder $v) => $v
+            ->orWhere(fn (Builder $q) => $q->where('has_variants', true)->whereHas('variants', fn (Builder $v) => $v
                 ->where('is_active', true)
                 ->whereColumn('product_variants.stock', '<=', 'products.low_stock_threshold'))));
     }

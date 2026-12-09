@@ -214,6 +214,24 @@ Admin → **Settings** (shudhu owner):
 
 Protita change `stock_logs`-e thake (admin → Stock → History). `orders.stock_deducted_at` diye ekta order-er stock kokhono dui bar kome ba ferot ashe na. Status: Pending → Confirmed → Shipped → Delivered (Delivered hole COD "Paid"); Delivered-er por ar change hoy na.
 
+## Variant (size, color…)
+
+Product form-e "This product has sizes/colors" tick → option (max 3, jemon `Size: S, M, L`, `Color: Red, Blue`) → **Generate variants**. Protita combination (max 100) ekta variant: nijer stock, chaile nijer dam/discount, SKU, chobi, on/off.
+
+| Ki | Niyom |
+| --- | --- |
+| Stock | Variant-e thake. `products.stock` = chalu variant-gulor jogfol (`StockService` nije rakhe) |
+| Dam | Variant-er dam, na thakle product-er dam (product-er discount-o) |
+| Cart | Line = `product_id + variant_id`; variant wala product-e variant na dile cart-e jay na |
+| Order | `order_items`-e nijer copy: naam, variant (`Size: M`), SKU, dam. Product/variant bodlale ba muchle order bodlay na |
+| Cancel / reopen | Oi variant-er stock ferot / abar kome. Variant muche fela hole reopen hoy na |
+| Combination muchle | Stock log kore ber hoy; order-e thakle soft delete, na hole delete |
+| Variant on/off (product) | On: product-er stock "Moved to variants"; off: shob variant muche form-er stock boshe |
+| SKU | Ek dokane unique |
+| Low stock | Product-er "alert at" protita variant-e khate; alert variant onujayi |
+
+Purono size/color list (variant-er age) migration `2026_12_09_000002` variant banieche: shob stock prothom variant-e, ar admin-e "Check variant stock" notice thake jotokhon na owner product form save kore.
+
 ## Image kothay thake
 
 Shob image ei server-er disk-e: `storage/app/public/stores/{store id}/…` (`products/`, `logo/`, `demo/`). Link `/storage/…` (`php artisan storage:link` ekbar chalate hobe). `.env`-e `FILESYSTEM_DISK=public`.

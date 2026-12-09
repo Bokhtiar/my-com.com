@@ -12,6 +12,7 @@ use App\Models\Category;
 use App\Models\Product;
 use App\Models\Store;
 use App\Models\User;
+use App\Services\Admin\ProductVariantService;
 use App\Services\Admin\StockService;
 use App\Tenancy\CurrentStore;
 use Illuminate\Support\Facades\DB;
@@ -58,6 +59,7 @@ class StoreProvisioningService
     public function __construct(
         private CurrentStore $current,
         private StockService $stock,
+        private ProductVariantService $variants,
     ) {}
 
     public function create(User $owner, string $name, string $subdomain): Store
@@ -106,7 +108,6 @@ class StoreProvisioningService
                 'discount_price' => $discount,
                 'low_stock_threshold' => 5,
                 'offer_tag' => OfferTag::from($tag),
-                'variants' => array_filter(['sizes' => $sizes, 'colors' => $colors]) ?: null,
                 'is_sample' => true,
             ]);
 
@@ -115,7 +116,11 @@ class StoreProvisioningService
                 'sort_order' => 0,
             ]);
 
-            $this->stock->adjust($product, $stock, StockLogType::Add, 'Opening stock (sample)');
+            if ($sizes || $colors) {
+                $this->variants->createFromLists($product, ['Size' => $sizes, 'Color' => $colors], $stock, 'Opening stock (sample)');
+            } else {
+                $this->stock->adjust($product, $stock, StockLogType::Add, 'Opening stock (sample)');
+            }
         }
 
         Banner::create([

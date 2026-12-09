@@ -27,7 +27,7 @@ class CartController extends Controller
     public function store(AddToCartRequest $request): RedirectResponse
     {
         $data = $request->validated();
-        $this->cart->add((int) $data['product_id'], (int) $data['quantity'], $data['size'] ?? null, $data['color'] ?? null);
+        $this->cart->add((int) $data['product_id'], (int) $data['quantity'], $this->variantId($data));
 
         return back()->with('success', 'Added to cart.');
     }
@@ -36,7 +36,7 @@ class CartController extends Controller
     public function buyNow(AddToCartRequest $request): RedirectResponse
     {
         $data = $request->validated();
-        $this->cart->buyNow((int) $data['product_id'], (int) $data['quantity'], $data['size'] ?? null, $data['color'] ?? null);
+        $this->cart->buyNow((int) $data['product_id'], (int) $data['quantity'], $this->variantId($data));
 
         return redirect()->route('checkout.index', ['buy_now' => 1]);
     }
@@ -46,6 +46,11 @@ class CartController extends Controller
         $this->cart->update($key, (int) $request->validated('quantity'));
 
         return redirect()->route('cart.index')->with('success', 'Cart updated.');
+    }
+
+    private function variantId(array $data): ?int
+    {
+        return isset($data['variant_id']) ? (int) $data['variant_id'] : null;
     }
 
     public function destroy(string $key): RedirectResponse

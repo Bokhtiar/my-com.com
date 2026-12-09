@@ -4,8 +4,11 @@ namespace Tests;
 
 use App\Enums\StoreRole;
 use App\Enums\StoreStatus;
+use App\Models\Product;
+use App\Models\ProductVariant;
 use App\Models\Store;
 use App\Models\User;
+use App\Services\Admin\ProductVariantService;
 use App\Tenancy\CurrentStore;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Foundation\Testing\TestCase as BaseTestCase;
@@ -68,5 +71,23 @@ abstract class TestCase extends BaseTestCase
         ($store ?? $this->store)->users()->attach($user, ['role' => $role->value]);
 
         return $user;
+    }
+
+    /**
+     * Gives a product variants, e.g. ['Size' => ['M', 'L'], 'Color' => ['Red']], with the
+     * stock spread evenly over them (first ones get the rest).
+     */
+    protected function withVariants(Product $product, array $lists, int $stock): Product
+    {
+        app(ProductVariantService::class)->createFromLists($product, $lists, $stock, 'Test stock');
+
+        return $product->refresh();
+    }
+
+    /** A product's variant by its label, e.g. "M / Red" */
+    protected function variantOf(Product $product, string $label): ProductVariant
+    {
+        return $product->variants()->get()->first(fn (ProductVariant $v) => $v->label() === $label)
+            ?? throw new \RuntimeException("No variant {$label}");
     }
 }

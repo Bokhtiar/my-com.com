@@ -45,7 +45,7 @@ class HomeService
                 'products' => Product::active()
                     ->tagged($tag)
                     ->whereHas('category', fn ($q) => $q->active())
-                    ->with(['mainImage', 'category:id,name'])
+                    ->with(['mainImage', 'category:id,name', 'variants'])
                     ->latest('id')
                     ->take(self::PRODUCTS_PER_SECTION)
                     ->get(),

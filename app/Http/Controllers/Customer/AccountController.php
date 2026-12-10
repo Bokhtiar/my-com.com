@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Customer;
 
 use App\Http\Controllers\Controller;
+use App\Http\Controllers\Customer\Concerns\RendersShopPages;
 use App\Http\Requests\Customer\LoginRequest;
 use App\Http\Requests\Customer\RegisterRequest;
 use App\Http\Requests\Customer\UpdateAccountRequest;
@@ -14,11 +15,13 @@ use Illuminate\View\View;
 
 class AccountController extends Controller
 {
+    use RendersShopPages;
+
     public function __construct(private AccountService $accounts) {}
 
     public function login(): View
     {
-        return view('customer.account.login');
+        return $this->shopView('account.login');
     }
 
     public function authenticate(LoginRequest $request): RedirectResponse
@@ -30,7 +33,7 @@ class AccountController extends Controller
 
     public function register(): View
     {
-        return view('customer.account.register');
+        return $this->shopView('account.register');
     }
 
     public function store(RegisterRequest $request): RedirectResponse
@@ -51,7 +54,7 @@ class AccountController extends Controller
     {
         $customer = $request->user('customer');
 
-        return view('customer.account.index', ['customer' => $customer, 'orders' => $this->accounts->orders($customer)]);
+        return $this->shopView('account.index', ['customer' => $customer, 'orders' => $this->accounts->orders($customer)]);
     }
 
     public function update(UpdateAccountRequest $request): RedirectResponse
@@ -63,6 +66,6 @@ class AccountController extends Controller
 
     public function order(Request $request, Order $order): View
     {
-        return view('customer.account.order', ['order' => $this->accounts->order($request->user('customer'), $order)]);
+        return $this->shopView('account.order', ['order' => $this->accounts->order($request->user('customer'), $order)]);
     }
 }

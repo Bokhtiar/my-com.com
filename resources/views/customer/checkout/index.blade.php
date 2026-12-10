@@ -1,4 +1,4 @@
-@extends('customer.layouts.app')
+@extends($shopLayout)
 
 @php
     $symbol = config('shop.currency_symbol');

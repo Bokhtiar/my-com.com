@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Customer;
 
 use App\Http\Controllers\Controller;
+use App\Http\Controllers\Customer\Concerns\RendersShopPages;
 use App\Http\Requests\Customer\AddToCartRequest;
 use App\Http\Requests\Customer\UpdateCartRequest;
 use App\Services\Customer\CartService;
@@ -11,13 +12,15 @@ use Illuminate\View\View;
 
 class CartController extends Controller
 {
+    use RendersShopPages;
+
     public function __construct(private CartService $cart) {}
 
     public function index(): View
     {
         $lines = $this->cart->lines();
 
-        return view('customer.cart.index', [
+        return $this->shopView('cart.index', [
             'lines' => $lines,
             'subtotal' => $this->cart->subtotal($lines),
             'hasStockIssue' => $lines->contains(fn ($line) => ! $line['in_stock']),

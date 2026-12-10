@@ -6,6 +6,7 @@ use App\Enums\OfferTag;
 use App\Models\Banner;
 use App\Models\Category;
 use App\Models\Product;
+use App\Models\Review;
 use App\Services\Admin\StoreSettingsService;
 use App\Tenancy\CurrentStore;
 use Illuminate\Database\Eloquent\Builder;
@@ -41,6 +42,7 @@ class HomeService
             'flashSale' => $this->flashSale(),
             'sections' => $this->offerSections(),
             'justForYou' => $this->products()->latest('id')->take(self::JUST_FOR_YOU)->get(),
+            'testimonials' => $this->testimonials(),
         ];
     }
 
@@ -77,6 +79,18 @@ class HomeService
             ])
             ->filter(fn (array $section) => $section['products']->isNotEmpty())
             ->values();
+    }
+
+    /** Latest approved reviews with a comment, for "What customers say" */
+    private function testimonials(): Collection
+    {
+        return Review::approved()
+            ->whereNotNull('comment')
+            ->whereHas('product', fn ($q) => $q->active())
+            ->with('product.mainImage')
+            ->latest('id')
+            ->take(6)
+            ->get();
     }
 
     /** Visible products with what a card needs */

@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Customer;
 
 use App\Enums\OfferTag;
 use App\Http\Controllers\Controller;
+use App\Http\Controllers\Customer\Concerns\RendersShopPages;
 use App\Models\Product;
 use App\Services\Customer\ProductService;
 use App\Services\ReviewService;
@@ -12,6 +13,8 @@ use Illuminate\View\View;
 
 class ProductController extends Controller
 {
+    use RendersShopPages;
+
     public function __construct(
         private ProductService $catalog,
         private ReviewService $reviews,
@@ -21,7 +24,7 @@ class ProductController extends Controller
     {
         $filters = $request->only(['q', 'category', 'brand', 'tag', 'rating', 'min_price', 'max_price', 'sort']);
 
-        return view('customer.products.index', [
+        return $this->shopView('products.index', [
             'products' => $this->catalog->paginate($filters),
             'categories' => $this->catalog->categories(),
             'brands' => $this->catalog->brands(),
@@ -37,8 +40,11 @@ class ProductController extends Controller
     {
         $customer = $request->user('customer');
 
-        return view('customer.products.show', [
-            'product' => $this->catalog->forDetails($product),
+        $product = $this->catalog->forDetails($product);
+
+        return $this->shopView('products.show', [
+            'product' => $product,
+            'pageState' => $this->catalog->pageState($product),
             'related' => $this->catalog->related($product),
             'reviews' => $this->reviews->forProduct($product),
             'ratingBreakdown' => $this->reviews->breakdown($product),

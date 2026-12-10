@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Admin;
 
+use App\Enums\StoreTemplate;
 use App\Enums\StoreTheme;
 use App\Tenancy\CurrentStore;
 use Illuminate\Foundation\Http\FormRequest;
@@ -39,6 +40,7 @@ class StoreSettingsRequest extends FormRequest
             'logo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
             'remove_logo' => ['nullable', 'boolean'],
             'theme' => ['required', Rule::enum(StoreTheme::class)],
+            'template' => ['nullable', Rule::enum(StoreTemplate::class)],
 
             'phone' => ['nullable', 'string', 'max:30'],
             'email' => ['nullable', 'email:rfc', 'max:255'],

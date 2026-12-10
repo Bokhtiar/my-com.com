@@ -16,6 +16,7 @@
 @php $showCartBar = ! request()->routeIs('cart.*', 'checkout.*'); @endphp
 <body @class(['min-h-screen', 'pb-20 md:pb-0' => $showCartBar])>
     <x-toast />
+    <x-template-preview />
 
     {{-- Header: info bar · logo + wide search + account/cart · category links --}}
     <header class="sticky top-0 z-40 bg-surface shadow-[0_1px_0_var(--color-line)]" x-data="{ menu: false }">

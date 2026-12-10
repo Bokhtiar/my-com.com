@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Customer;
 
 use App\Http\Controllers\Controller;
+use App\Http\Controllers\Customer\Concerns\RendersShopPages;
 use App\Http\Requests\Customer\CheckoutRequest;
 use App\Http\Requests\Customer\PlaceOrderRequest;
 use App\Models\Order;
@@ -13,12 +14,14 @@ use Illuminate\View\View;
 
 class CheckoutController extends Controller
 {
+    use RendersShopPages;
+
     public function __construct(private CheckoutService $checkout) {}
 
     /** Step 1: Begin checkout — delivery details form */
     public function index(Request $request): View
     {
-        return view('customer.checkout.index', $this->checkout->begin($request->boolean('buy_now')));
+        return $this->shopView('checkout.index', $this->checkout->begin($request->boolean('buy_now')));
     }
 
     public function saveDetails(CheckoutRequest $request): RedirectResponse
@@ -35,7 +38,7 @@ class CheckoutController extends Controller
     /** Step 2: Review + payment method */
     public function confirm(): View
     {
-        return view('customer.checkout.confirm', [
+        return $this->shopView('checkout.confirm', [
             ...$this->checkout->review(),
             'paymentMethods' => PlaceOrderRequest::PAYMENT_METHODS,
         ]);
@@ -53,6 +56,6 @@ class CheckoutController extends Controller
     {
         abort_unless($this->checkout->canView($order), 404);
 
-        return view('customer.checkout.complete', ['order' => $order->load('items')]);
+        return $this->shopView('checkout.complete', ['order' => $order->load('items')]);
     }
 }

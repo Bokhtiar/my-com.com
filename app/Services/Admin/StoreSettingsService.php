@@ -2,6 +2,7 @@
 
 namespace App\Services\Admin;
 
+use App\Enums\StoreTemplate;
 use App\Enums\StoreTheme;
 use App\Models\Store;
 use App\Services\ImageService;
@@ -47,6 +48,9 @@ class StoreSettingsService
             $settings['flash_sale_ends_at'] = filled($data['flash_sale_ends_at'])
                 ? Carbon::parse($data['flash_sale_ends_at'])->toIso8601String()
                 : null;
+        }
+        if (isset($data['template'])) {
+            $settings['template'] = StoreTemplate::from($data['template'])->value;
         }
         if (isset($data['theme'])) {
             $settings['theme'] = StoreTheme::from($data['theme'])->value;

@@ -1,4 +1,4 @@
-@extends('customer.layouts.app')
+@extends($shopLayout)
 
 @section('title', 'Create account')
 

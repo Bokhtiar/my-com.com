@@ -1,4 +1,4 @@
-@extends('customer.layouts.app')
+@extends($shopLayout)
 
 @php
     use App\Enums\OrderStatus;

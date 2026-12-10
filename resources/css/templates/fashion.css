@@ -1,0 +1,44 @@
+/*
+| Fashion Store template.
+| Starts from the shared design tokens (app.css) and changes the type and a few details:
+| - Jost for text, Playfair Display for headings
+| - black (ink) for main buttons; the store's theme colours stay for links, sale prices and badges
+*/
+@import '../app.css';
+
+@source '../../views/templates/fashion/**/*.blade.php';
+
+@theme {
+    --font-sans: 'Jost', ui-sans-serif, system-ui, sans-serif;
+    --font-display: 'Playfair Display', ui-serif, Georgia, serif;
+    --color-canvas: #ffffff;
+    --color-cream: #f7f3ee;
+}
+
+@layer base {
+    h1, h2, h3 {
+        @apply font-display font-medium tracking-normal;
+    }
+}
+
+@layer components {
+    .fs-container {
+        @apply mx-auto w-full max-w-[90rem] px-4 sm:px-6 lg:px-10;
+    }
+
+    .fs-btn {
+        @apply inline-flex items-center justify-center gap-2 rounded-full bg-ink px-7 py-3 text-sm font-medium tracking-wide text-white uppercase transition hover:bg-accent-600 disabled:cursor-not-allowed disabled:opacity-40;
+    }
+
+    .fs-btn-outline {
+        @apply inline-flex items-center justify-center gap-2 rounded-full border border-ink px-7 py-3 text-sm font-medium tracking-wide text-ink uppercase transition hover:bg-ink hover:text-white disabled:cursor-not-allowed disabled:opacity-40;
+    }
+
+    .fs-heading {
+        @apply text-center text-3xl md:text-[2.6rem] md:leading-tight;
+    }
+
+    .fs-link {
+        @apply relative after:absolute after:-bottom-0.5 after:left-0 after:h-px after:w-0 after:bg-current after:transition-all hover:after:w-full;
+    }
+}

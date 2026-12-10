@@ -239,6 +239,20 @@ Purono size/color list (variant-er age) migration `2026_12_09_000002` variant ba
 - **Sold count**: card-e "120 sold" = cancel na hoya order-er quantity.
 - **Flash Sale**: "Flash Sale" tag deya product home-e dekhay. Settings → Flash Sale countdown-e shesh time dile timer chole; time par hole section nije lukay. Faka rakhle timer chara dekhay.
 
+## Shop template (design)
+
+Owner Settings → **Shop design** theke template bechhe nay. Product, order, setting kichhui bodlay na, shudhu shop dekhte onnorokom lage.
+
+| Template | Kothay |
+|---|---|
+| Market (default) | `resources/views/customer/`, `resources/css/app.css` |
+| Fashion Store | `resources/views/templates/fashion/`, `resources/css/templates/fashion.css` |
+
+- Template-er nijer page na thakle (jemon cart, checkout, account) Market-er page ta template-er layout-er bhitore dekhay (`App\Support\ShopTemplate`).
+- Controller-e `view('customer.x')` na, `$this->shopView('x')` likhte hobe; shop page `@extends($shopLayout)` kore.
+- **Preview:** store-er member shop-e `?template=fashion` dile shudhu tar session-e oi template dekhe; `?template=off` dile bondho hoy. Customer-ra save kora template-i dekhe.
+- **Notun template:** `StoreTemplate` enum-e case, `resources/views/templates/{name}/layouts/app.blade.php` (ar je page gulo alada), `resources/css/templates/{name}.css`, ar `vite.config.js`-er input-e CSS ta.
+
 ## Image kothay thake
 
 Shob image ei server-er disk-e: `storage/app/public/stores/{store id}/…` (`products/`, `logo/`, `demo/`). Link `/storage/…` (`php artisan storage:link` ekbar chalate hobe). `.env`-e `FILESYSTEM_DISK=public`.

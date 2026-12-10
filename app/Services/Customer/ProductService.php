@@ -23,7 +23,7 @@ class ProductService
     ];
 
     /** What a product card needs */
-    public const CARD_RELATIONS = ['mainImage', 'category:id,name', 'variants'];
+    public const CARD_RELATIONS = ['mainImage', 'images', 'category:id,name', 'variants'];
 
     /** Price the customer pays, as SQL */
     private const EFFECTIVE_PRICE = 'COALESCE(discount_price, price)';
@@ -97,6 +97,35 @@ class ProductService
             ->whereHas('order', fn ($o) => $o->where('status', '!=', OrderStatus::Cancelled->value))], 'quantity');
 
         return $product->load(['images', 'category', 'brand' => fn ($q) => $q->active(), 'options.values', 'variants' => fn ($q) => $q->where('is_active', true)]);
+    }
+
+    /**
+     * What the product page's option buttons need (resources/js/product-page.js).
+     * The view adds qty / oldVariant from the old form input.
+     */
+    public function pageState(Product $product): array
+    {
+        $images = $product->images;
+
+        return [
+            'max' => CartService::MAX_QUANTITY,
+            'options' => $product->has_variants
+                ? $product->options->map(fn ($o) => ['name' => $o->name, 'values' => $o->values->pluck('value')])->values()
+                : [],
+            'variants' => $product->has_variants
+                ? $product->variants->map(fn ($v) => [
+                    'id' => $v->id,
+                    'options' => $v->options,
+                    'price' => $v->salePrice($product),
+                    'regular' => $v->regularPrice($product),
+                    'stock' => $v->stock,
+                    'image' => $v->product_image_id ? $images->search(fn ($img) => $img->id === $v->product_image_id) : null,
+                ])->values()
+                : [],
+            'stock' => $product->stock,
+            'low' => $product->low_stock_threshold,
+            'symbol' => config('shop.currency_symbol'),
+        ];
     }
 
     public function related(Product $product, int $limit = 6): Collection

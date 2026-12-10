@@ -26,6 +26,31 @@
             @endif
         </x-card>
 
+        {{-- Shop design --}}
+        <x-card id="template" class="scroll-mt-24">
+            <p class="font-semibold">Shop design</p>
+            <p class="mt-1 text-sm text-muted">How your shop looks. Products, orders and settings stay the same when you switch.</p>
+            <div class="mt-5 grid gap-3 sm:grid-cols-2">
+                @foreach ($templates as $option)
+                    <label class="cursor-pointer">
+                        <input type="radio" name="template" value="{{ $option->value }}" class="peer sr-only" @checked(old('template', $template->value) === $option->value)>
+                        <span class="flex h-full flex-col rounded-xl border-2 border-line bg-surface p-4 transition peer-checked:border-ink peer-focus-visible:ring-4 peer-focus-visible:ring-primary-200 hover:border-primary-300">
+                            <span class="flex items-center justify-between gap-2">
+                                <span class="font-semibold">{{ $option->label() }}</span>
+                                @if ($option === $template)<x-badge variant="success">In use</x-badge>@endif
+                            </span>
+                            <span class="mt-1 flex-1 text-sm text-muted">{{ $option->description() }}</span>
+                            <a href="{{ url('/') }}?template={{ $option->value }}" target="_blank" rel="noopener"
+                                class="mt-3 inline-flex items-center gap-1 text-sm font-semibold text-primary-700 hover:underline">
+                                Preview <x-icon name="chevron-right" class="size-4" />
+                            </a>
+                        </span>
+                    </label>
+                @endforeach
+            </div>
+            @error('template')<p class="mt-2 text-xs text-red-600">{{ $message }}</p>@enderror
+        </x-card>
+
         {{-- Colours --}}
         <x-card>
             <p class="font-semibold">Colours</p>

@@ -12,6 +12,7 @@ use App\Services\Admin\NotificationService;
 use App\Services\Customer\CartService;
 use App\Services\Sms\LogSmsSender;
 use App\Services\SuperAdmin\InvoiceService;
+use App\Support\ShopTemplate;
 use App\Tenancy\CurrentStore;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\View;
@@ -50,8 +51,13 @@ class AppServiceProvider extends ServiceProvider
             $view->with('currentStore', app(CurrentStore::class)->get());
         });
 
+        // Shop pages extend the current template's layout ("customer.layouts.app" for Market)
+        View::composer(['customer.*', 'templates.*'], function ($view) {
+            $view->with('shopLayout', app(ShopTemplate::class)->layout());
+        });
+
         // Cart item count for the store header
-        View::composer('customer.layouts.*', function ($view) {
+        View::composer(['customer.layouts.*', 'templates.*.layouts.*'], function ($view) {
             $view->with('cartCount', app(CartService::class)->count());
             $view->with('navCategories', app(CurrentStore::class)->get()
                 ? Category::active()->ordered()->take(8)->get(['id', 'name', 'slug'])

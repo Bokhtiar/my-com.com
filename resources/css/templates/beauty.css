@@ -1,0 +1,37 @@
+/*
+| Beauty Store template.
+| Shared tokens from app.css, a rounder friendlier type (Nunito Sans + Outfit headings),
+| soft blush backgrounds; buttons use the store's theme colour (primary).
+*/
+@import '../app.css';
+
+@source '../../views/templates/beauty/**/*.blade.php';
+
+@theme {
+    --font-sans: 'Nunito Sans', ui-sans-serif, system-ui, sans-serif;
+    --font-display: 'Outfit', ui-sans-serif, system-ui, sans-serif;
+    --color-canvas: #fbf8f7;
+    --color-blush: #fbefee;
+    --color-blush-strong: #f6dcdb;
+    --radius-card: 1.1rem;
+}
+
+@layer base {
+    h1, h2, h3 {
+        @apply font-display font-semibold tracking-tight;
+    }
+}
+
+@layer components {
+    .bt-container {
+        @apply mx-auto w-full max-w-[84rem] px-4 sm:px-6 lg:px-8;
+    }
+
+    .bt-section-title {
+        @apply font-display text-xl font-semibold md:text-2xl;
+    }
+
+    .bt-pill {
+        @apply inline-flex shrink-0 items-center gap-1.5 rounded-full bg-white px-4 py-2 text-sm font-semibold text-ink ring-1 ring-line/80 transition hover:bg-primary-600 hover:text-white hover:ring-primary-600;
+    }
+}

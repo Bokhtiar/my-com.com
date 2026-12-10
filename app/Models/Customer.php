@@ -32,6 +32,11 @@ class Customer extends Authenticatable
         return $this->hasMany(Review::class);
     }
 
+    public function wishlist(): HasMany
+    {
+        return $this->hasMany(Wishlist::class);
+    }
+
     public function cart(): HasOne
     {
         return $this->hasOne(Cart::class);

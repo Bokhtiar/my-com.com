@@ -19,7 +19,7 @@ class AccountService
 {
     private const MAX_ATTEMPTS = 5;
 
-    public function __construct(private CartService $cart, private CurrentStore $store) {}
+    public function __construct(private CartService $cart, private CurrentStore $store, private WishlistService $wishlist) {}
 
     public function register(array $data): Customer
     {
@@ -28,6 +28,7 @@ class AccountService
         Auth::guard('customer')->login($customer, remember: true);
         session()->regenerate();
         $this->cart->attachTo($customer);
+        $this->wishlist->savePending($customer);
 
         return $customer;
     }
@@ -51,6 +52,7 @@ class AccountService
         RateLimiter::clear($key);
         session()->regenerate();
         $this->cart->attachTo(Auth::guard('customer')->user());
+        $this->wishlist->savePending(Auth::guard('customer')->user());
     }
 
     /** Logs out only the customer; a shop admin logged in on the same browser stays logged in */

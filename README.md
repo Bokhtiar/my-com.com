@@ -247,11 +247,19 @@ Owner Settings → **Shop design** theke template bechhe nay. Product, order, se
 |---|---|
 | Market (default) | `resources/views/customer/`, `resources/css/app.css` |
 | Fashion Store | `resources/views/templates/fashion/`, `resources/css/templates/fashion.css` |
+| Beauty Store | `resources/views/templates/beauty/`, `resources/css/templates/beauty.css` (home-er brand offer ar category row shudhu ei template-e query hoy) |
+| Electronics Store | `resources/views/templates/electronics/`, `resources/css/templates/electronics.css` (wishlist heart ar compare button card-e dekhay) |
 
 - Template-er nijer page na thakle (jemon cart, checkout, account) Market-er page ta template-er layout-er bhitore dekhay (`App\Support\ShopTemplate`).
 - Controller-e `view('customer.x')` na, `$this->shopView('x')` likhte hobe; shop page `@extends($shopLayout)` kore.
 - **Preview:** store-er member shop-e `?template=fashion` dile shudhu tar session-e oi template dekhe; `?template=off` dile bondho hoy. Customer-ra save kora template-i dekhe.
 - **Notun template:** `StoreTemplate` enum-e case, `resources/views/templates/{name}/layouts/app.blade.php` (ar je page gulo alada), `resources/css/templates/{name}.css`, ar `vite.config.js`-er input-e CSS ta.
+
+## Wishlist ar Compare
+
+- **Wishlist:** login kora customer-er jonne (`wishlists` table). Guest heart chaple login page-e jay; login/register korle product ta nije save hoy. Account → My wishlist (`/wishlist`).
+- **Compare:** login lage na, session-e thake, ek sathe 4ta product. `/compare` page-e price, rating, brand, category, stock, option pashapashi dekhay.
+- Page duto shob template-e chole, kintu heart/compare button ekhon shudhu Electronics Store template-e ache.
 
 ## Image kothay thake
 

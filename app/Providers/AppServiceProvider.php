@@ -10,6 +10,8 @@ use App\Models\Order;
 use App\Models\User;
 use App\Services\Admin\NotificationService;
 use App\Services\Customer\CartService;
+use App\Services\Customer\CompareService;
+use App\Services\Customer\WishlistService;
 use App\Services\Sms\LogSmsSender;
 use App\Services\SuperAdmin\InvoiceService;
 use App\Support\ShopTemplate;
@@ -59,6 +61,8 @@ class AppServiceProvider extends ServiceProvider
         // Cart item count for the store header
         View::composer(['customer.layouts.*', 'templates.*.layouts.*'], function ($view) {
             $view->with('cartCount', app(CartService::class)->count());
+            $view->with('wishlistCount', app(WishlistService::class)->count());
+            $view->with('compareCount', app(CompareService::class)->count());
             $view->with('navCategories', app(CurrentStore::class)->get()
                 ? Category::active()->ordered()->take(8)->get(['id', 'name', 'slug'])
                 : collect());

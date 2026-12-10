@@ -11,6 +11,7 @@
                 <h1 class="text-2xl md:text-4xl">Hi, {{ Str::before($customer->name, ' ') }}</h1>
                 <p class="mt-1 text-sm text-muted">{{ $customer->phone }}</p>
             </div>
+            <x-button href="{{ route('wishlist.index') }}" variant="outline" size="sm"><x-icon name="heart" class="size-4" /> My wishlist</x-button>
             <form method="POST" action="{{ route('account.logout') }}">
                 @csrf
                 <x-button type="submit" variant="outline" size="sm"><x-icon name="logout" class="size-4" /> Log out</x-button>

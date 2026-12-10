@@ -23,7 +23,7 @@ class ProductService
     ];
 
     /** What a product card needs */
-    public const CARD_RELATIONS = ['mainImage', 'images', 'category:id,name', 'variants'];
+    public const CARD_RELATIONS = ['mainImage', 'images', 'category:id,name', 'brand:id,name,slug,is_active', 'variants'];
 
     /** Price the customer pays, as SQL */
     private const EFFECTIVE_PRICE = 'COALESCE(discount_price, price)';

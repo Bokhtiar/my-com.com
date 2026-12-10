@@ -121,8 +121,10 @@ class VariantOrderTest extends TestCase
 
     public function test_old_size_color_lists_become_variants(): void
     {
-        // Back to before the conversion (and the brands/reviews migration after it), with an old product, order and cart
-        Artisan::call('migrate:rollback', ['--step' => 2]);
+        // Back to before the conversion (and every migration after it), with an old product, order and cart
+        $conversion = '2026_12_09_000002_convert_old_size_color_lists_to_variants';
+        $later = collect(glob(database_path('migrations/*.php')))->map(fn ($f) => basename($f, '.php'))->filter(fn ($name) => $name > $conversion)->count();
+        Artisan::call('migrate:rollback', ['--step' => $later + 1]);
         $now = now();
         $productId = DB::table('products')->insertGetId([
             'store_id' => $this->store->id, 'category_id' => $this->category->id, 'name' => 'Old Tee', 'slug' => 'old-tee',

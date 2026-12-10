@@ -30,7 +30,7 @@
         <x-card id="template" class="scroll-mt-24">
             <p class="font-semibold">Shop design</p>
             <p class="mt-1 text-sm text-muted">How your shop looks. Products, orders and settings stay the same when you switch.</p>
-            <div class="mt-5 grid gap-3 sm:grid-cols-2">
+            <div class="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                 @foreach ($templates as $option)
                     <label class="cursor-pointer">
                         <input type="radio" name="template" value="{{ $option->value }}" class="peer sr-only" @checked(old('template', $template->value) === $option->value)>
